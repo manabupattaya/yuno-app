@@ -510,14 +510,19 @@ hot?.ready?hot.ready(boot):boot(hot?.data);
 #gomenu{flex:none;width:48px;height:48px;border-radius:16px;background:#ffd23e;padding:9px;box-shadow:0 4px 0 #00000030;order:-1}
 #gomenu:active{transform:translateY(3px);box-shadow:none}
 header h1{font-size:clamp(19px,5.4cqmin,42px)!important;flex:1;text-align:left}
+#yay .pal{position:absolute;right:4%;bottom:3%;width:min(30vw,20vh);height:min(30vw,20vh);z-index:-1;animation:palhop 1s ease-in-out infinite}@keyframes palhop{50%{transform:translateY(-12%)}}
+@media (prefers-reduced-motion:reduce){#yay .pal{animation:none}}
 #bye .gm2,#lock .gm2{position:absolute;left:12px;top:12px;width:48px;height:48px;border-radius:16px;background:#ffd23e;padding:9px;box-shadow:0 4px 0 #00000030}
 #house~#gomenu,#home>#gomenu{position:absolute;left:12px;top:12px;z-index:2}
 </style>
 <script>
-{const b=document.createElement('button');b.id='gomenu';b.setAttribute('aria-label','アプリを えらぶ メニューに もどる');
+{const SO=false,b=document.createElement('button');b.id='gomenu';b.setAttribute('aria-label','アプリを えらぶ メニューに もどる');
 b.innerHTML='<svg viewBox="0 0 30 30" aria-hidden="true"><rect x="1" y="1" width="12" height="12" rx="3.5" fill="#1c9fd0"/><rect x="17" y="1" width="12" height="12" rx="3.5" fill="#e8553f"/><rect x="1" y="17" width="12" height="12" rx="3.5" fill="#e0447a"/><rect x="17" y="17" width="12" height="12" rx="3.5" fill="#fff"/></svg>';
 b.onclick=()=>{if(parent!==self)parent.postMessage('yuno-menu','*');else location.href='./'};
-const h=document.getElementById('home');(h.querySelector('header')||h).append(b);
+const h=document.getElementById('home');if(SO)b.id='x';else (h.querySelector('header')||h).append(b);
+let pt='';try{pt=localStorage.getItem('yuno-pet')||''}catch{}
+if(!SO&&pt.startsWith('data:image/svg+xml,')){const im=()=>{const i=new Image();i.src=pt;i.alt='';i.style.cssText='width:100%;height:100%;object-fit:contain;pointer-events:none';return i};b.innerHTML='';b.append(im());b.style.background='#cdbbf5';b.style.padding='3px';b.setAttribute('aria-label','そだてる へやに もどる');
+ const y=document.getElementById('yay'),g=document.createElement('div');g.className='pal';g.append(im());y.append(g)}
 // 「おしまい」「がっこう」の画面からもメニューへ戻れるようにする
 ['bye','lock'].forEach(i=>{const o=document.getElementById(i);if(o){const c=b.cloneNode(true);c.id='';c.className='gm2';c.onclick=b.onclick;o.append(c)}})}
 </script>
