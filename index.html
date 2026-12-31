@@ -75,6 +75,7 @@ dialog::backdrop{background:#0008}dialog h2{margin:0 0 8px;font-size:24px}dialog
 {
 /* ===== バージョン管理：新しい版を先頭に追加する ===== */
 const CHANGELOG=[
+  {v:'1.4.0',date:'2026-12-31',note:'「そだてる」の おんがくに「こいぬのマーチ」「ちょうちょう」「じゆうに ひく」を追加'},
   {v:'1.3.1',date:'2026-12-31',note:'もじもじ・とけい・おうちの左上に「もどる」と書いた大きなボタン、クリア画面に「おわる」ボタンを追加'},
   {v:'1.3.0',date:'2026-12-31',note:'「そだてる」を最初の画面に変更。ほかの3つは「べんきょう」から開き、遊んだ分だけキャラが かしこくなる'},
   {v:'1.2.0',date:'2026-12-31',note:'「そだてる」に けんこう・べんきょう・がっこう を追加。学校の時間に全部のアプリを使えなくする設定、「おしまい」の画面からメニューへ戻るボタン'},
@@ -82,7 +83,7 @@ const CHANGELOG=[
   {v:'1.0.0',date:'2026-12-30',note:'「おうち」「とけい」「もじもじ」を1つにまとめ、写真と呼び名を共通にした'},
 ];
 const VERSION=CHANGELOG[0].v;
-const SUB={"ouchi": "1.9.0", "tokei": "1.3.0", "moji": "1.0.0", "sodate": "1.2.0"};   // 中のアプリの版（組み立て時に自動で入る）
+const SUB={"ouchi": "1.9.0", "tokei": "1.3.0", "moji": "1.0.0", "sodate": "1.3.0"};   // 中のアプリの版（組み立て時に自動で入る）
 
 const $=i=>document.getElementById(i);
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
