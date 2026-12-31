@@ -104,6 +104,7 @@ dialog::backdrop{background:#0008}dialog h2{margin:0 0 8px;font-size:24px}dialog
 {
 /* ===== バージョン管理：新しい版を先頭に追加する ===== */
 const CHANGELOG=[
+  {v:'1.6.0',date:'2026-12-31',note:'読み上げの声を6種類（老人・通常・若い、それぞれ男女）から選べるようにした。全部のアプリで共通'},
   {v:'1.5.0',date:'2026-12-31',note:'「おうちのひと」に ヘルプを新設。絵と声の「こども」ガイドと、「お母さん・おうちの方」ガイド'},
   {v:'1.4.0',date:'2026-12-31',note:'「そだてる」の おんがくに「こいぬのマーチ」「ちょうちょう」「じゆうに ひく」を追加'},
   {v:'1.3.1',date:'2026-12-31',note:'もじもじ・とけい・おうちの左上に「もどる」と書いた大きなボタン、クリア画面に「おわる」ボタンを追加'},
@@ -228,7 +229,7 @@ const MOM=()=>`<p>自分で作ったキャラをお世話しながら、毎日�
 +sec('i_slp','遊ぶ時間と学校の時間',`<ul><li>時間の制限は<b>「そだてる」と「おうち」に、別々に</b>あります。「とけい」と「もじもじ」には制限がないので、おうちの方が区切ってください。</li><li>時間になると「おしまい」の画面になります。下のボタンを長押しすると続けられます。</li><li>学校の時間に使いたい日は、画面のボタンを長押しすると<b>その日だけ</b>使えます。</li><li>祝日は自動でお休みです。夏休みや冬休みは、設定の「長い休み」に日付を入れてください。</li></ul>`)
 +sec('i_hlt','けんこうの遊びについて',`<p class="w">体温やかぜは、キャラのお世話ごっこです。お子さん本人の体調の判断には使わないでください。気になる症状があるときは、かかりつけの医師に相談してください。</p>`)
 +sec('book','写真・名前・記録',`<ul><li>顔写真は「おうち」「とけい」「もじもじ」のどれかの設定で入れると、3つとも同じ写真になります。</li><li>写真、名前、記録は<b>この端末の中だけ</b>に保存され、外には送られません。ほかの携帯には引き継がれません。</li><li>ホーム画面のアイコンを消したり、ブラウザの履歴データを消したりすると、記録も消えることがあります。</li><li>iPhoneでは、Safariで開くだけだと、しばらく使わないうちに記録が消えることがあります。ホーム画面に追加して使うと安心です。</li></ul>`)
-+sec('red','困ったとき',`<h3>音や声が出ない</h3><p>本体の音量と、消音モードになっていないかを確認してください。次に、設定の「読み上げ」「効果音」を確認します。</p><h3>「がっこうの じかん」と出て遊べない</h3><p>画面の下のボタンを長押しすると、今日だけ使えます。毎回出るときは、設定の「がっこう」を変えてください。</p><h3>もとの画面に戻れない</h3><p>左上の「もどる」か矢印を押します。遊んでいる途中なら、2回で部屋に戻ります。</p><h3>お子さんがアプリの外に出てしまう</h3><p>iPhoneの「アクセスガイド」を使うと、このアプリだけに固定できます。本体の「設定」→「アクセシビリティ」→「アクセスガイド」をオンにし、アプリを開いてサイドボタン（ホームボタンのある機種はホームボタン）を3回押します。</p><h3>新しい機能が出てこない</h3><p>電波のある場所でアプリを完全に閉じて、開き直してください。2回ほど必要なことがあります。</p><h3>キャラの見た目を変えたい</h3><p>部屋の「つくりかえ」で、育てた記録を残したまま変えられます。</p>`);
++sec('red','困ったとき',`<h3>読み上げの声を変えたい</h3><p>「おうちのひと」の「読み上げの声」で6種類から選べます。押すと声を試せて、全部のアプリに反映されます。声は携帯に入っているものを使うので、機種によって聞こえ方が違います。</p><h3>音や声が出ない</h3><p>本体の音量と、消音モードになっていないかを確認してください。次に、設定の「読み上げ」「効果音」を確認します。</p><h3>「がっこうの じかん」と出て遊べない</h3><p>画面の下のボタンを長押しすると、今日だけ使えます。毎回出るときは、設定の「がっこう」を変えてください。</p><h3>もとの画面に戻れない</h3><p>左上の「もどる」か矢印を押します。遊んでいる途中なら、2回で部屋に戻ります。</p><h3>お子さんがアプリの外に出てしまう</h3><p>iPhoneの「アクセスガイド」を使うと、このアプリだけに固定できます。本体の「設定」→「アクセシビリティ」→「アクセスガイド」をオンにし、アプリを開いてサイドボタン（ホームボタンのある機種はホームボタン）を3回押します。</p><h3>新しい機能が出てこない</h3><p>電波のある場所でアプリを完全に閉じて、開き直してください。2回ほど必要なことがあります。</p><h3>キャラの見た目を変えたい</h3><p>部屋の「つくりかえ」で、育てた記録を残したまま変えられます。</p>`);
 let kp=0;const hush=()=>{try{speechSynthesis.cancel()}catch{}};
 const read=t=>{hush();try{const u=new SpeechSynthesisUtterance(t);u.lang='ja-JP';u.rate=.95;u.pitch=1.3;const v=speechSynthesis.getVoices().find(v=>/^ja/i.test(v.lang));if(v)u.voice=v;speechSynthesis.speak(u)}catch{}};
 function kid(n,sp){kp=n;$('kp').innerHTML=KID[n][0]();$('kt').textContent=KID[n][1];$('kd').innerHTML=KID.map((_,i)=>`<i class="${i===n?'on':''}"></i>`).join('');$('kb').style.visibility=n?'':'hidden';$('kx').textContent=n<KID.length-1?'つぎ':'あそぼう！';if(sp)read(KID[n][1])}
@@ -257,6 +258,31 @@ if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.s
 navigator.storage?.persist?.().catch(()=>{});
 document.addEventListener('gesturestart',e=>e.preventDefault());
 }
+</script>
+<script>
+/* ===== 読み上げの声：6種類から選ぶ（全部のアプリで共通。build4.py が5つのページすべてに入れる） =====
+   携帯に入っている日本語の声から近い人を選び、高さと速さで年齢を付ける。
+   男の人の声が無い携帯では、女の人の声を低くして代わりにする */
+{const sy=window.speechSynthesis,KEY='yuno-voice';
+const get=()=>{try{return localStorage.getItem(KEY)||''}catch{return''}};
+// m=男の声があるとき、f=代わりに低くするとき（[高さ,速さ]）
+const T={om:{t:'おじいさん',s:'老人・男性',m:[.6,.78],f:[.35,.76]},nm:{t:'おとうさん',s:'通常・男性',m:[.95,.95],f:[.6,.95]},ym:{t:'おにいさん',s:'若い・男性',m:[1.4,1.08],f:[.85,1.08]},
+ of:{t:'おばあさん',s:'老人・女性',f:[.75,.78]},nf:{t:'おかあさん',s:'通常・女性',f:[1.05,.95]},yf:{t:'おねえさん',s:'若い・女性',f:[1.5,1.08]}};
+const MEN=/otoya|hattori|ichiro|keita|daichi|naoki|takumi|x-ja[cd]|男|\bmale/i,WOMEN=/kyoko|o-?ren|nanami|haruka|ayumi|sayaka|mayu|shiori|aoi|google|x-(jab|htm)|女|female/i,EM=/reed|eddy|rocko/i,EF=/sandy|shelley|flo/i;
+const pick=k=>{const v=(sy?.getVoices()||[]).filter(v=>/^ja/i.test(v.lang)),n=v=>v.name+' '+v.voiceURI,fd=r=>v.find(x=>r.test(n(x)));
+ if(k[1]==='m'){const a=v.find(x=>MEN.test(n(x))&&!/female/i.test(n(x)));if(a)return{v:a,p:T[k].m};const g=k==='om'&&fd(/grandpa/i);if(g)return{v:g,p:[1,.9]};const e=fd(EM);if(e)return{v:e,p:T[k].m}}
+ const w=fd(WOMEN);if(w)return{v:w,p:T[k].f,sub:k[1]==='m'};const g=k==='of'&&fd(/grandma/i);if(g)return{v:g,p:[1,.9]};
+ return{v:fd(EF)||v.find(x=>!MEN.test(n(x))&&!EM.test(n(x))&&!/grandpa/i.test(n(x)))||v[0],p:T[k].f,sub:k[1]==='m'}};
+if(sy){const pr=Object.getPrototypeOf(sy),o=pr.speak;pr.speak=function(u){const k=get();if(T[k]){const r=pick(k);if(r.v)u.voice=r.v;[u.pitch,u.rate]=r.p}return o.call(this,u)}}
+// 「おうちのひと」の画面に選ぶところを作る
+const st=document.getElementById('st'),dl=st.closest('dialog'),fs=document.createElement('fieldset'),css=document.createElement('style');
+css.textContent='.vo{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;border:0;margin:14px 0 0;padding:0}.vo legend{font-size:16px;margin:0 0 4px;padding:0}.vo button{min-height:58px;border-radius:14px;background:#ece4fb;color:#2a2238;font-size:clamp(13px,3.8vw,15px);font-weight:900;line-height:1.3;padding:4px 2px;white-space:nowrap}.vo small{display:block;font-size:11.5px;font-weight:700}.vo [aria-pressed=true]{background:#7a54d1;color:#fff}.vo .d0{grid-column:1/-1;min-height:44px}.vo p{grid-column:1/-1;margin:0!important;font-size:13px}';
+document.head.append(css);fs.className='vo';fs.innerHTML='<legend>読み上げの声（全アプリ共通）</legend>'+Object.entries(T).map(([k,x])=>`<button type="button" data-v="${k}">${x.t}<small>${x.s}</small></button>`).join('')+'<button type="button" class="d0" data-v="">はじめの声</button><p></p>';
+const note=()=>{const k=get();fs.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===k));const v=(sy?.getVoices()||[]).filter(v=>/^ja/i.test(v.lang));
+ fs.querySelector('p').textContent=!sy?'この端末では読み上げが使えません。':!v.length?'押すと声を試せます。':pick('nm').sub?'押すと声を試せます。この端末では男性の声が見つからないため、女性の声を低くして代わりにしています。':'押すと声を試せます。'};
+fs.onclick=e=>{const b=e.target.closest('button');if(!b||!sy)return;try{localStorage.setItem(KEY,b.dataset.v)}catch{}note();try{sy.cancel();const u=new SpeechSynthesisUtterance('こんにちは。 いっしょに あそぼうね');u.lang='ja-JP';u.rate=.95;u.pitch=1.3;const v=sy.getVoices().find(v=>/^ja/i.test(v.lang));if(v)u.voice=v;sy.speak(u)}catch{}};
+const snd=document.getElementById('sound');if(snd)snd.closest('fieldset').after(fs);else (document.getElementById('helpb')||st).after(fs);
+note();sy?.addEventListener?.('voiceschanged',note);new MutationObserver(()=>dl.open&&note()).observe(dl,{attributes:true,attributeFilter:['open']})}
 </script>
 </body>
 </html>

@@ -476,6 +476,31 @@ hot?.snapshot?.(()=>({cur,round}));
 hot?.ready?hot.ready(boot):boot(hot?.data);
 }
 </script>
+<script>
+/* ===== 読み上げの声：6種類から選ぶ（全部のアプリで共通。build4.py が5つのページすべてに入れる） =====
+   携帯に入っている日本語の声から近い人を選び、高さと速さで年齢を付ける。
+   男の人の声が無い携帯では、女の人の声を低くして代わりにする */
+{const sy=window.speechSynthesis,KEY='yuno-voice';
+const get=()=>{try{return localStorage.getItem(KEY)||''}catch{return''}};
+// m=男の声があるとき、f=代わりに低くするとき（[高さ,速さ]）
+const T={om:{t:'おじいさん',s:'老人・男性',m:[.6,.78],f:[.35,.76]},nm:{t:'おとうさん',s:'通常・男性',m:[.95,.95],f:[.6,.95]},ym:{t:'おにいさん',s:'若い・男性',m:[1.4,1.08],f:[.85,1.08]},
+ of:{t:'おばあさん',s:'老人・女性',f:[.75,.78]},nf:{t:'おかあさん',s:'通常・女性',f:[1.05,.95]},yf:{t:'おねえさん',s:'若い・女性',f:[1.5,1.08]}};
+const MEN=/otoya|hattori|ichiro|keita|daichi|naoki|takumi|x-ja[cd]|男|\bmale/i,WOMEN=/kyoko|o-?ren|nanami|haruka|ayumi|sayaka|mayu|shiori|aoi|google|x-(jab|htm)|女|female/i,EM=/reed|eddy|rocko/i,EF=/sandy|shelley|flo/i;
+const pick=k=>{const v=(sy?.getVoices()||[]).filter(v=>/^ja/i.test(v.lang)),n=v=>v.name+' '+v.voiceURI,fd=r=>v.find(x=>r.test(n(x)));
+ if(k[1]==='m'){const a=v.find(x=>MEN.test(n(x))&&!/female/i.test(n(x)));if(a)return{v:a,p:T[k].m};const g=k==='om'&&fd(/grandpa/i);if(g)return{v:g,p:[1,.9]};const e=fd(EM);if(e)return{v:e,p:T[k].m}}
+ const w=fd(WOMEN);if(w)return{v:w,p:T[k].f,sub:k[1]==='m'};const g=k==='of'&&fd(/grandma/i);if(g)return{v:g,p:[1,.9]};
+ return{v:fd(EF)||v.find(x=>!MEN.test(n(x))&&!EM.test(n(x))&&!/grandpa/i.test(n(x)))||v[0],p:T[k].f,sub:k[1]==='m'}};
+if(sy){const pr=Object.getPrototypeOf(sy),o=pr.speak;pr.speak=function(u){const k=get();if(T[k]){const r=pick(k);if(r.v)u.voice=r.v;[u.pitch,u.rate]=r.p}return o.call(this,u)}}
+// 「おうちのひと」の画面に選ぶところを作る
+const st=document.getElementById('st'),dl=st.closest('dialog'),fs=document.createElement('fieldset'),css=document.createElement('style');
+css.textContent='.vo{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;border:0;margin:14px 0 0;padding:0}.vo legend{font-size:16px;margin:0 0 4px;padding:0}.vo button{min-height:58px;border-radius:14px;background:#ece4fb;color:#2a2238;font-size:clamp(13px,3.8vw,15px);font-weight:900;line-height:1.3;padding:4px 2px;white-space:nowrap}.vo small{display:block;font-size:11.5px;font-weight:700}.vo [aria-pressed=true]{background:#7a54d1;color:#fff}.vo .d0{grid-column:1/-1;min-height:44px}.vo p{grid-column:1/-1;margin:0!important;font-size:13px}';
+document.head.append(css);fs.className='vo';fs.innerHTML='<legend>読み上げの声（全アプリ共通）</legend>'+Object.entries(T).map(([k,x])=>`<button type="button" data-v="${k}">${x.t}<small>${x.s}</small></button>`).join('')+'<button type="button" class="d0" data-v="">はじめの声</button><p></p>';
+const note=()=>{const k=get();fs.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===k));const v=(sy?.getVoices()||[]).filter(v=>/^ja/i.test(v.lang));
+ fs.querySelector('p').textContent=!sy?'この端末では読み上げが使えません。':!v.length?'押すと声を試せます。':pick('nm').sub?'押すと声を試せます。この端末では男性の声が見つからないため、女性の声を低くして代わりにしています。':'押すと声を試せます。'};
+fs.onclick=e=>{const b=e.target.closest('button');if(!b||!sy)return;try{localStorage.setItem(KEY,b.dataset.v)}catch{}note();try{sy.cancel();const u=new SpeechSynthesisUtterance('こんにちは。 いっしょに あそぼうね');u.lang='ja-JP';u.rate=.95;u.pitch=1.3;const v=sy.getVoices().find(v=>/^ja/i.test(v.lang));if(v)u.voice=v;sy.speak(u)}catch{}};
+const snd=document.getElementById('sound');if(snd)snd.closest('fieldset').after(fs);else (document.getElementById('helpb')||st).after(fs);
+note();sy?.addEventListener?.('voiceschanged',note);new MutationObserver(()=>dl.open&&note()).observe(dl,{attributes:true,attributeFilter:['open']})}
+</script>
 <style>
 #gomenu,.gm2{flex:none;order:-1;display:grid;grid-template-columns:20px 34px;grid-template-rows:32px 18px;align-items:center;justify-content:center;width:78px;height:60px;padding:3px 6px 5px;border-radius:18px;background:#fff;color:#2a2238;border:3px solid #7a54d1;box-shadow:0 4px 0 #00000038;font-size:15px;font-weight:900;line-height:1}
 #gomenu:active,.gm2:active{transform:translateY(3px);box-shadow:none}
