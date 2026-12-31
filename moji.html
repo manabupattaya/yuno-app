@@ -375,6 +375,7 @@ header h1{font-size:clamp(17px,4.9cqmin,42px)!important;flex:1;min-width:0;text-
 @media (max-width:360px){#house h1{padding-left:56px;font-size:22px!important}}
 #yay .pal{position:absolute;right:4%;bottom:3%;width:min(30vw,20vh);height:min(30vw,20vh);z-index:-1;animation:palhop 1s ease-in-out infinite}@keyframes palhop{50%{transform:translateY(-12%)}}
 @media (prefers-reduced-motion:reduce){#yay .pal{animation:none}}
+.hlp{display:block;width:100%;min-height:52px;margin:10px 0 6px;border-radius:14px;background:#7a54d1;color:#fff;font-size:17px;font-weight:900}
 #bye .gm2,#lock .gm2,#yay .gm2{position:absolute;left:calc(12px + var(--sal,0px));top:calc(12px + var(--sat,0px));z-index:5}
 #house~#gomenu,#home>#gomenu{position:absolute;left:12px;top:12px;z-index:2}
 </style>
@@ -388,6 +389,8 @@ if(!SO&&pt.startsWith('data:image/svg+xml,')){const im=()=>{const i=new Image();
  const y=document.getElementById('yay'),g=document.createElement('div');g.className='pal';g.append(im());y.append(g)}
 // クリア画面からも、そのまま へやに もどれるようにする
 if(!SO){const o=document.getElementById('yay'),c=b.cloneNode(true);c.id='';c.className='gm2';c.querySelector('b').textContent='おわる';c.setAttribute('aria-label','おわって へやに もどる');c.onclick=b.onclick;o.append(c)}
+// 「おうちのひと」の画面の先頭に、ヘルプを開くボタンを付ける
+{const t=document.getElementById('st'),c=document.createElement('button');c.type='button';c.className='hlp';c.textContent='ヘルプ・つかいかた';c.onclick=()=>{if(parent!==self)parent.postMessage('yuno-help','*');else location.href='./#help'};t.after(c)}
 // 「おしまい」「がっこう」の画面からもメニューへ戻れるようにする
 ['bye','lock'].forEach(i=>{const o=document.getElementById(i);if(o){const c=b.cloneNode(true);c.id='';c.className='gm2';c.onclick=b.onclick;o.append(c)}})}
 </script>
