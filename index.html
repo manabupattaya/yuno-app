@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>ゆのちゃんアプリ</title>
+<meta name="claude:search" content="幼児向けの知育アプリを1つにまとめたメニュー。黄色い画面の大きな4枚のカードから、数や色や釣りで遊ぶ「おうち」、時計とおでかけ準備の「とけい」、ひらがなと数字の書き順の「もじもじ」、自分で作ったキャラをお世話する「そだてる」を選ぶ。顔写真と呼び名はどのアプリでも共通。幼児 知育 アプリ ランチャー メニュー toddler learning apps。">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ゆのちゃん">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#ffd23e">
+<!--
+  ゆのちゃんアプリ  （おうち・とけい・もじもじ・そだてる を選ぶメニュー）
+  このファイルはメニューだけ。中身は ouchi.html / tokei.html / moji.html / sodate.html。
+  バージョンと変更点は下の CHANGELOG が正本。先頭に1行足すと画面表示と更新記録に自動で反映される。
+-->
+<style>
+@font-face{font-family:"Zen Maru Gothic";font-weight:700;src:url(font-700.woff2) format("woff2");font-display:swap}
+@font-face{font-family:"Zen Maru Gothic";font-weight:900;src:url(font-900.woff2) format("woff2");font-display:swap}
+/* メニュー：子どもの部屋の明るい黄色。明暗設定に関わらず同じ見た目にする */
+:root{color-scheme:light;--ink:#3a2410}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;overflow:hidden;background:#ffd23e;color:var(--ink);font:700 17px/1.5 "Zen Maru Gothic","Hiragino Maru Gothic ProN","Yu Gothic",sans-serif;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:pan-x pan-y;overscroll-behavior:none}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:4px solid #1c6fd6;outline-offset:3px}
+svg{display:block;width:100%;height:100%;pointer-events:none}
+[hidden]{display:none!important}
+#menu{position:fixed;inset:0;container-type:size;display:flex;flex-direction:column;gap:14px;padding:calc(14px + env(safe-area-inset-top,0px)) calc(16px + env(safe-area-inset-right,0px)) calc(18px + env(safe-area-inset-bottom,0px)) calc(16px + env(safe-area-inset-left,0px))}
+header{flex:none;display:flex;align-items:center;gap:12px}
+#face{flex:none;width:clamp(60px,17cqmin,104px);height:clamp(60px,17cqmin,104px)}#face svg{overflow:visible}
+h1{flex:1;margin:0;font-size:clamp(23px,6.6cqmin,46px);font-weight:900;line-height:1.15;word-break:keep-all}
+#hold{flex:none;min-height:48px;padding:0 12px;border-radius:24px;background:linear-gradient(90deg,#ff9f43 50%,#fff 50%) 100% 0/200% 100%;font-size:13px;line-height:1.25;touch-action:none}
+.held{background-position:0 0!important;transition:background-position 1.5s linear}
+#cards{flex:1;min-height:0;display:grid;grid-template-rows:repeat(4,minmax(0,1fr));gap:14px}
+.card{display:flex;align-items:center;border-radius:32px;overflow:hidden;box-shadow:0 8px 0 #00000026;position:relative;text-align:left}
+.card:active{transform:translateY(6px);box-shadow:none}
+.card .pic{flex:0 0 46%;height:100%}.card .pic svg{height:100%;overflow:visible}
+.card div{position:relative;flex:1;padding:8px 14px 8px 4px}
+.card b{display:block;font-size:clamp(26px,7.6cqmin,48px);font-weight:900;line-height:1.15}
+.card span{display:block;font-size:clamp(15px,4.1cqmin,24px);line-height:1.35;word-break:keep-all}
+.card em{display:inline-block;margin-top:6px;padding:2px 12px;border-radius:14px;background:#d8322a;color:#fff;font-style:normal;font-size:clamp(12px,3.4cqmin,18px);white-space:nowrap}
+@container (min-aspect-ratio:1/1){#cards{grid-template:minmax(0,1fr)/repeat(4,minmax(0,1fr))}.card{flex-direction:column;text-align:center}.card .pic{flex:1;min-height:0;height:auto;width:100%}.card div{flex:none;padding:6px 8px 14px}.card b{font-size:clamp(20px,6cqmin,40px)}.card span{font-size:clamp(12px,3.4cqmin,20px)}}
+#wrap{position:fixed;inset:0;z-index:3}#wrap iframe{position:absolute;inset:0;width:100%;height:100%;border:0;display:block}
+#load{position:absolute;inset:0;z-index:1;display:grid;place-items:center;align-content:center;gap:10px;font-size:22px;font-weight:900}#load svg{width:min(52vw,38vh);height:min(52vw,38vh)}
+#load button{min-height:52px;padding:0 24px;border-radius:26px;background:#fff;color:var(--ink);font-size:18px}
+#lock{position:fixed;inset:0;z-index:6;background:#ffe9b8;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:18px;text-align:center}#lock p{margin:0;font-size:clamp(22px,6vmin,42px);font-weight:900;line-height:1.3;word-break:keep-all}#lock #lt2{font-size:17px}#lp{width:min(70vw,40vh);height:min(70vw,40vh)}#free{min-height:48px;margin-top:10px;padding:0 16px;border-radius:24px;font-size:14px;background:linear-gradient(90deg,#ff9f43 50%,#fff 50%) 100% 0/200% 100%;touch-action:none}
+dialog{border:0;border-radius:24px;padding:20px;width:min(460px,calc(100% - 24px));max-height:90%;overflow:auto;background:#fff;color:var(--ink)}
+dialog::backdrop{background:#0008}dialog h2{margin:0 0 8px;font-size:24px}dialog h3{margin:16px 0 4px;font-size:16px}dialog p,dialog li{margin:4px 0;font-size:15px}dialog ul{margin:0;padding-left:20px}
+#close{width:100%;min-height:48px;margin-top:18px;border-radius:14px;background:#d8322a;color:#fff}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main id="menu">
+  <header><div id="face"></div><h1 id="hi">ゆのちゃんアプリ</h1><button id="hold">おうちのひと<br>（ながおし）</button></header>
+  <div id="cards"></div>
+</main>
+<div id="wrap" hidden></div>
+<div id="lock" hidden><div id="lp"></div><p id="lt1"></p><p id="lt2"></p><button id="free">おうちのひと：ながおしで きょうだけ つかう</button></div>
+<dialog id="set" aria-labelledby="st">
+  <h2 id="st">おうちの方へ</h2>
+  <p>顔写真は「おうち」「とけい」「もじもじ」のどれか1つの「おうちのひと」で入れると、メニューに戻ったときに全部のアプリへ入ります。呼び名も共通です。むずかしさや時間は、アプリごとに設定します。</p>
+  <p>写真と記録はこの端末の中だけに保存され、外には送られません。</p>
+  <h3>入っているアプリ</h3><ul id="apps"></ul>
+  <h3>バージョン</h3><ul id="log"></ul><p id="hist"></p>
+  <button id="close">閉じる</button>
+</dialog>
+
+<script>
+{
+/* ===== バージョン管理：新しい版を先頭に追加する ===== */
+const CHANGELOG=[
+  {v:'1.2.0',date:'2026-12-31',note:'「そだてる」に けんこう・べんきょう・がっこう を追加。学校の時間に全部のアプリを使えなくする設定、「おしまい」の画面からメニューへ戻るボタン'},
+  {v:'1.1.0',date:'2026-12-31',note:'4つ目のアプリ「そだてる」を追加'},
+  {v:'1.0.0',date:'2026-12-30',note:'「おうち」「とけい」「もじもじ」を1つにまとめ、写真と呼び名を共通にした'},
+];
+const VERSION=CHANGELOG[0].v;
+const SUB={"ouchi": "1.9.0", "tokei": "1.3.0", "moji": "1.0.0", "sodate": "1.1.0"};   // 中のアプリの版（組み立て時に自動で入る）
+
+const $=i=>document.getElementById(i);
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const load=k=>{try{return JSON.parse(localStorage.getItem(k)||'null')}catch{return null}},put=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
+let S={pic:'',nick:'',seen:{},ver:[],...(load('yuno-app')||{})};
+if(S.ver.at(-1)?.v!==VERSION)S.ver.push({v:VERSION,at:today()});   // 版の自動記録
+
+/* ===== 絵 ===== */
+const svg=(s,v='0 0 100 100')=>`<svg viewBox="${v}" aria-hidden="true">${s}</svg>`;
+const C=(x,y,r,f)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${f}"/>`,B=(x,y,w,h,r,f)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${f}"/>`,P=(d,f)=>`<path d="${d}" fill="${f}"/>`;
+const L=(d,s,w=3)=>`<path d="${d}" fill="none" stroke="${s}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+const K='#2a2238',SK='#fbd5b2',HR='#4a2c1e';
+const hasPic=()=>/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(S.pic);let uid=0;
+const girl=()=>C(10,40,15,HR)+C(90,40,15,HR)+C(15,56,8,SK)+C(85,56,8,SK)+C(50,54,36,SK)+P('M14 52Q12 14 50 13 88 14 86 52 78 34 62 34 50 40 38 34 22 34 14 52Z',HR)+P('M20 26L6 16 8 36ZM20 26L32 16 32 36ZM80 26L94 16 92 36ZM80 26L68 16 68 36Z','#e8352c')+C(20,26,4,'#ffc914')+C(80,26,4,'#ffc914')+C(35,56,4.5,K)+C(65,56,4.5,K)+C(36.5,54.5,1.5,'#fff')+C(66.5,54.5,1.5,'#fff')+`<g opacity=".7">${C(26,68,5,'#ff8a8a')+C(74,68,5,'#ff8a8a')}</g>`+L('M42 70Q50 78 58 70',K);
+const yuno=()=>hasPic()?`<clipPath id="f${++uid}"><circle cx="50" cy="50" r="44"/></clipPath>`+C(50,50,50,'#e8553f')+`<image href="${S.pic}" x="6" y="6" width="88" height="88" preserveAspectRatio="xMidYMid slice" clip-path="url(#f${uid})"/>`:girl();
+const at=(x,y,k,s)=>`<g transform="translate(${x} ${y}) scale(${k})">${s}</g>`;
+const YU=["M21.05,25.38c1.38,1.5,2.02,4.13,1.5,6.25c-2.88,11.75-4,22.25-2.12,35c2.77,18.85,1.12,3.88,3.25-1.5c9-22.75,27.24-34.5,44.38-34.5c16.88,0,21.88,11.38,21.88,20.25c0,27.38-30.88,29.62-43,16.75", "M58.42,16.75c2.62,1.75,3.17,3.13,3.5,7.12c0.88,10.5,1.4,18.72,1.62,29.38c0.5,24-6.25,32-12.38,39.25"];
+const HOUSE=()=>P('M-200 84Q0 62 60 80T170 76 280 80 420 76V500H-200Z','#4fae4e')+B(20,46,64,44,2,'#fff3d6')+P('M24 14H80L94 48H10Z','#e8452c')+P('M11.5 44H92.5L94 48H10Z','#b52d1c')+[[27,53,'#a8e08a'],[56,53,'#ffb3c0']].map(([x,y,c])=>B(x,y,21,15,3,'#a5622f')+B(x+2,y+2,17,11,2,c)).join('')+B(43,71,17,19,3,'#8a5228')+C(56,81,1.6,'#ffd23e')+at(24,70,.17,yuno())+C(96,18,9,'#ffe14d');
+const CLOCK=()=>{const d=new Date(),h=d.getHours()%12*30+d.getMinutes()/2,m=d.getMinutes()*6;return P('M-200 88Q0 74 60 86T170 82 280 86 420 82V500H-200Z','#8ed27a')+`<g transform="rotate(-34 50 52)">${P('M37 14A13 11 0 0 1 63 14Z','#ffc914')}</g><g transform="rotate(34 50 52)">${P('M37 14A13 11 0 0 1 63 14Z','#ffc914')}</g>`+B(48.5,5,3,12,1,'#a5622f')+B(44,2,12,5,2.5,'#d8322a')+L('M24 84L17 94M76 84L83 94','#a5622f',6)+C(50,52,38,'#ff7a5c')+C(50,52,33,'#fffaf0')+Array.from({length:12},(_,i)=>{const a=(i+1)*Math.PI/6;return `<text x="${50+26.5*Math.sin(a)}" y="${52-26.5*Math.cos(a)}" dy=".36em" text-anchor="middle" font-size="8.6" font-weight="900" fill="${K}">${i+1}</text>`}).join('')+`<g transform="rotate(${h} 50 52)">${P('M47.4 55V43H45L50 36 55 43H52.6V55Z','#d8322a')}</g><g transform="rotate(${m} 50 52)">${P('M48.8 57V36H46.8L50 31 53.2 36H51.2V57Z','#1f6fd0')}</g>`+C(50,52,3,K)};
+const MOJI=()=>`<g transform="rotate(-5 50 52)">${B(13,13,72,78,9,'#fffdf6')+L('M49 20V84M20 52H78','#f2c9d3',.9)+at(12,14,.68,YU.map((d,i)=>L(d,['#e0322b','#1c6fd6'][i],10)).join(''))}</g>`+`<g transform="translate(66 82) rotate(30) scale(.5)">${P('M0 0L-9 -22H9Z','#fbd5b2')+P('M0 0L-3.5 -9H3.5Z',K)+B(-9,-86,18,64,0,'#ffc914')+B(-3,-86,6,64,0,'#f0a800')+B(-9,-96,18,12,0,'#b9c3cc')+B(-9,-108,18,14,5,'#e0322b')}</g>`;
+const PET=()=>P('M-200 80H420V500H-200Z','#e9b77c')+C(52,88,0,'none')+`<ellipse cx="52" cy="89" rx="42" ry="6" fill="#ff9fb8"/>`+`<g transform="translate(9 3) scale(.44)">${P('M44 70L58 14Q64 8 68 20L82 66ZM156 70L142 14Q136 8 132 20L118 66Z','#5fcfb0')+P('M100 50C140 50 166 78 166 114 166 152 138 184 100 184 62 184 34 152 34 114 34 78 60 50 100 50Z','#5fcfb0')+`<ellipse cx="100" cy="160" rx="34" ry="24" fill="#d8f5ec"/>`+C(74,106,11,K)+C(126,106,11,K)+C(78,101,4.4,'#fff')+C(130,101,4.4,'#fff')+C(56,122,8,'#ff9aa8')+C(144,122,8,'#ff9aa8')+P('M87 122H113Q111 140 100 140 89 140 87 122Z','#a82a3e')}</g>`+P('M92 30C82 23 81 18 82 15 83 10 89 10 92 15 95 10 101 10 102 15 103 18 102 23 92 30Z','#ff4f7d');
+const APPS=[
+ {id:'ouchi',key:'mori-ouchi',t:'おうち',s:'かず・いろ・さかなつり・つみき',bg:'#5cc8e8',pic:HOUSE},
+ {id:'tokei',key:'yuno-tokei',t:'とけい',s:'とけいの よみかた・おでかけ',bg:'#ffc37a',pic:CLOCK},
+ {id:'moji',key:'yuno-moji',t:'もじもじ',s:'ひらがな・すうじを かく',bg:'#ff9db8',pic:MOJI},
+ {id:'sodate',key:'yuno-sodate',t:'そだてる',s:'キャラを つくって おせわ',bg:'#c3aef3',pic:PET},
+];
+
+/* ===== 写真と呼び名を全部のアプリで共通にする =====
+   前に見たときから変わったアプリがあれば、その内容をほかへ配る。最初の1回は、まだ入っていないアプリだけに配る */
+const sig=o=>(o?.nick||'')+'|'+(o?.pic||'').length+'|'+(o?.pic||'').slice(-24);
+function sync(){const first=!Object.keys(S.seen).length,o=APPS.map(a=>load(a.key));let src=null;
+  if(first)src=o.find(x=>x?.pic)||o.find(x=>x?.nick);else{const i=APPS.findIndex((a,i)=>o[i]&&sig(o[i])!==S.seen[a.key]);if(i>=0)src=o[i]}
+  if(src){S.pic=src.pic||'';S.nick=src.nick||'';
+    APPS.forEach((a,i)=>{if(first&&(o[i]?.pic||o[i]?.nick))return;o[i]={...(o[i]||{}),pic:S.pic,nick:S.nick};put(a.key,o[i])})}
+  APPS.forEach((a,i)=>{S.seen[a.key]=sig(o[i])});put('yuno-app',S)}
+
+/* ===== メニュー ===== */
+const plan=()=>{const p=load('yuno-tokei')?.plan;if(!p||Date.now()>p.at+30*60000)return'';const d=new Date(p.at),m=d.getMinutes();return `${d.getDate()!==new Date().getDate()?'あした ':''}${d.getHours()%12||12}じ${m===30?'はん':m?' '+m+([1,3,4,6,8,0].includes(m%10)?'ぷん':'ふん'):''}に おでかけ`};
+function draw(){const h=new Date().getHours(),n=S.nick||'ゆのちゃん';$('hi').textContent=`${h>=4&&h<11?'おはよう':h>=11&&h<18?'こんにちは':'こんばんは'}、 ${n}！`;$('face').innerHTML=svg(yuno());
+  const pl=plan();$('cards').innerHTML=APPS.map(a=>`<button class="card" data-a="${a.id}" style="background:${a.bg}"><span class="pic">${svg(a.pic(),'0 0 104 100')}</span><div><b>${a.t}</b><span>${a.s}</span>${a.id==='tokei'&&pl?`<em>${pl}</em>`:''}</div></button>`).join('')}
+
+/* ===== 学校の時間（「そだてる」の設定で、全部のアプリを使えなくしたとき） ===== */
+// 日本の祝日（振替休日・国民の休日を含む。春分・秋分は計算式）
+const holiday=(()=>{const base=d=>{const y=d.getFullYear(),m=d.getMonth()+1,n=d.getDate(),e=y-1980,f=a=>Math.floor(a+.242194*e-Math.floor(e/4));
+  return ['1/1','2/11','2/23','4/29','5/3','5/4','5/5','8/11','11/3','11/23'].includes(m+'/'+n)||d.getDay()===1&&({1:2,7:3,9:3,10:2})[m]===Math.ceil(n/7)||m===3&&n===f(20.8431)||m===9&&n===f(23.2488)},go=(d,k)=>new Date(d.getFullYear(),d.getMonth(),d.getDate()+k);
+  return d=>{if(base(d))return true;for(let p=go(d,-1);base(p);p=go(p,-1))if(p.getDay()===0)return true;return base(go(d,-1))&&base(go(d,1))}})();
+const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+// 学校のある日か／いま学校の時間か
+const schoolDay=(c,d=new Date())=>c.mode!=='off'&&c.days.includes(d.getDay())&&!(c.hol&&holiday(d))&&!(c.h1&&c.h2&&ymd(d)>=c.h1&&ymd(d)<=c.h2);
+const inSchool=(c,d=new Date())=>{const t=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');return schoolDay(c,d)&&t>=c.a&&t<c.b};
+const jiS=t=>{const [h,m]=t.split(':').map(Number);return (h%12||12)+'じ'+(m===30?'はん':m?' '+m+'ふん':'')};
+const lockAll=()=>{const o=load('yuno-sodate'),c=o?.sc;return c&&c.mode==='lock'&&c.all&&o.free!==today()&&Array.isArray(c.days)&&inSchool(c)?c:null};
+function guard(){const c=lockAll(),k=$('lock');if(!c){k.hidden=true;return false}if(k.hidden){if(cur)close(1);k.hidden=false;$('lp').innerHTML=svg(B(4,2,92,52,4,'#a5622f')+B(8,6,84,44,2,'#2f7a5b')+at(28,30,.46,yuno())+B(6,76,88,9,3,'#c98a4d')+B(12,85,6,13,1,'#a5622f')+B(82,85,6,13,1,'#a5622f'));$('lt1').textContent='いまは がっこうの じかん';$('lt2').textContent=`${jiS(c.b)}に なったら あそぼうね`}return true}
+
+/* ===== アプリを開く・もどる ===== */
+let cur='',fr=null,ac;
+const pop=()=>{try{ac??=new (window.AudioContext||webkitAudioContext)();if(ac.state==='suspended')ac.resume();[523,784].forEach((f,i)=>{const o=ac.createOscillator(),v=ac.createGain(),n=ac.currentTime+i*.09;o.type='triangle';o.frequency.value=f;v.gain.setValueAtTime(.18,n);v.gain.exponentialRampToValueAtTime(.001,n+.25);o.connect(v).connect(ac.destination);o.start(n);o.stop(n+.25)})}catch{}};
+// 画面の切り欠きの幅は中のページからは見えないので、ここで測って渡す
+const probe=document.createElement('div');probe.style.cssText='position:fixed;visibility:hidden;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)';document.body.append(probe);
+const inset=()=>{try{const c=getComputedStyle(probe),r=fr?.contentDocument?.documentElement;if(r)['Top','Right','Bottom','Left'].forEach(k=>r.style.setProperty('--sa'+k[0].toLowerCase(),c['padding'+k]))}catch{}};
+const ready=()=>{try{return !!fr?.contentDocument?.getElementById('home')}catch{return false}};
+const theme=c=>document.querySelectorAll('meta[name=theme-color]').forEach(m=>m.content=c);
+function open(id){const a=APPS.find(x=>x.id===id);if(!a)return;cur=id;const w=$('wrap');w.style.background=a.bg;w.hidden=false;theme(a.bg);
+  w.innerHTML=`<div id="load">${svg(a.pic(),'0 0 104 100')}<p id="lt" style="margin:0">ひらいているよ</p></div>`;
+  const mk=()=>{const f=document.createElement('iframe');f.title='ゆのの '+a.t;f.allow='screen-wake-lock; autoplay';f.style.visibility='hidden';return f};
+  const done=()=>{inset();fr.style.visibility='';$('load')?.remove();fr.focus()};
+  const fail=()=>{if(cur!==id||!$('load'))return;$('lt').textContent='ひらけませんでした';const b=document.createElement('button');b.textContent='メニューに もどる';b.onclick=close;$('load').append(b)};
+  let tried=false;
+  // 枠の中で直接開けない環境では、ファイルを読み込んでから中に入れる
+  const second=()=>{if(tried||cur!==id)return;tried=true;fetch(id+'.html').then(r=>{if(!r.ok)throw 0;return r.text()}).then(t=>{if(cur!==id)return;fr?.remove();fr=mk();fr.onload=()=>ready()?done():fail();fr.srcdoc=t;w.append(fr)}).catch(fail)};
+  fr=mk();fr.onload=()=>{if(!tried)ready()?done():second()};fr.src=id+'.html';w.append(fr);setTimeout(()=>{if(cur===id&&$('load')&&!ready())second()},5000)}
+function close(){try{fr?.contentWindow.speechSynthesis?.cancel()}catch{}cur='';fr?.remove();fr=null;$('wrap').hidden=true;$('wrap').innerHTML='';theme('#ffd23e');sync();draw();guard()}
+addEventListener('message',e=>{if(fr&&e.source===fr.contentWindow&&e.data==='yuno-menu')close()});
+addEventListener('resize',inset);
+$('cards').onclick=e=>{const b=e.target.closest('.card');if(b&&!guard()){pop();open(b.dataset.a)}};
+setInterval(()=>{if(!cur&&!document.hidden)draw()},20000);document.addEventListener('visibilitychange',()=>{if(!cur&&!document.hidden)draw()});
+
+{const b=$('hold');let t;const off=()=>{clearTimeout(t);b.classList.remove('held')},on=()=>{off();b.classList.add('held');t=setTimeout(()=>{off();
+  $('apps').innerHTML=APPS.map(a=>`<li>${a.t}　v${SUB[a.id]}</li>`).join('');$('log').innerHTML=CHANGELOG.map(c=>`<li>v${c.v}（${c.date}）${c.note}</li>`).join('');$('hist').textContent='この端末での更新記録：'+S.ver.map(v=>`${v.at} v${v.v}`).join('、');$('set').showModal()},1500)};
+ b.onpointerdown=on;b.onpointerup=b.onpointerleave=b.onpointercancel=off;b.onkeydown=e=>{if(e.key==='Enter'&&!e.repeat)on()};b.onkeyup=b.onblur=off;$('close').onclick=()=>$('set').close()}
+setInterval(()=>{if(!document.hidden)guard()},5000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)guard()});
+{const b=$('free');let t;const off=()=>{clearTimeout(t);b.classList.remove('held')};b.onpointerdown=()=>{off();b.classList.add('held');t=setTimeout(()=>{off();const o=load('yuno-sodate');o.free=today();put('yuno-sodate',o);guard()},1500)};b.onpointerup=b.onpointerleave=b.onpointercancel=off}
+document.oncontextmenu=e=>e.preventDefault();
+
+const hot=window.claude?.hot,boot=d=>{sync();draw();if(!guard()&&d?.cur)open(d.cur)};
+hot?.snapshot?.(()=>({cur}));
+hot?.ready?hot.ready(boot):boot(hot?.data);
+/* オフライン対応：メニューと4つのアプリの版を渡すので、どれか1つを更新しても保存データが入れ替わる */
+if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js?v='+[VERSION,...Object.values(SUB)].join('-')).catch(()=>{});
+navigator.storage?.persist?.().catch(()=>{});
+document.addEventListener('gesturestart',e=>e.preventDefault());
+}
+</script>
+</body>
+</html>

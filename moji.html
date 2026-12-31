@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>もじもじ ゆのちゃん</title>
+<meta name="claude:search" content="幼児がひらがなと数字の書き順を指でなぞって覚える知育アプリ。ひらがな46文字と1から10を、番号つきの赤い丸から順になぞる。1から100までの数字の表は、触ると読み方が声と絵で出て、一緒に数えたりクイズもできる。ピンクの表紙に白い練習帳の見た目。ひらがな 書き順 なぞり書き 数字 100 hiragana tracing handwriting app。">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<!--
+  もじもじ ゆのちゃん  （ひらがな・数字の書き順と、100までの読み方）
+  バージョンと変更点は下の CHANGELOG が正本。先頭に1行足すだけで、
+  画面表示・端末内の更新記録（・単独版ではオフライン用キャッシュ）に自動で反映される。
+
+  書き順データ STROKES は KanjiVG（(C) Ulrich Apel, http://kanjivg.tagaini.net）を加工したもの。
+  クリエイティブ・コモンズ 表示-継承 3.0（CC BY-SA 3.0）
+-->
+<style>
+@font-face{font-family:"Zen Maru Gothic";font-weight:700;src:url(font-700.woff2) format("woff2");font-display:swap}
+@font-face{font-family:"Zen Maru Gothic";font-weight:900;src:url(font-900.woff2) format("woff2");font-display:swap}
+/* じゆうちょうの表紙のピンクと、白い紙。明暗設定に関わらず同じ見た目にする */
+:root{color-scheme:light;--bg:#ff8fae;--bg2:#ffb3c6;--ink:#3a1830;--paper:#fffdf6;--red:#e0322b;--blue:#1c6fd6;--line:#f2c9d3}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;overflow:hidden;background:var(--bg);color:var(--ink);font:700 17px/1.5 "Zen Maru Gothic","Hiragino Maru Gothic ProN","Yu Gothic",sans-serif;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:pan-x pan-y;overscroll-behavior:none}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer;touch-action:manipulation}
+button:focus-visible,label:focus-within{outline:4px solid var(--blue);outline-offset:2px}
+svg{display:block;width:100%;height:100%;overflow:visible;pointer-events:none}
+[hidden]{display:none!important}
+#bg{position:fixed;inset:0;z-index:-1;background:radial-gradient(circle at 20px 20px,var(--bg2) 7px,transparent 8px) 0 0/56px 56px,radial-gradient(circle at 48px 48px,var(--bg2) 7px,transparent 8px) 0 0/56px 56px}
+.emo{font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif;font-style:normal;line-height:1}
+@keyframes hop{40%{transform:translateY(-10%) scale(1.05)}}
+@keyframes no{25%{transform:translateX(-4%)}75%{transform:translateX(4%)}}
+@keyframes pop{0%{transform:scale(.3)}70%{transform:scale(1.12)}}
+@keyframes beat{50%{r:9.5px}}
+@keyframes march{to{stroke-dashoffset:-9}}
+@keyframes fall{to{transform:translateY(calc(100vh + 60px)) rotate(540deg)}}
+@keyframes kao{0%{transform:translate(0,0) rotate(0)}25%{transform:translate(18px,calc(25vh + 32px)) rotate(calc(var(--r)*.25))}50%{transform:translate(-18px,calc(50vh + 65px)) rotate(calc(var(--r)*.5))}75%{transform:translate(18px,calc(75vh + 97px)) rotate(calc(var(--r)*.75))}100%{transform:translate(0,calc(100vh + 130px)) rotate(var(--r))}}
+.hop{animation:hop .5s 2}.no{animation:no .18s 3}.in{animation:pop .4s}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.scr{position:fixed;inset:var(--sat,0px) var(--sar,0px) var(--sab,0px) var(--sal,0px);container-type:size;display:flex;flex-direction:column}
+</style>
+</head>
+<body>
+<div id="bg" aria-hidden="true"></div>
+
+<style>
+#home{padding:12px 16px 16px;gap:12px}
+#home header{flex:none;display:flex;align-items:center;justify-content:space-between;gap:10px}
+h1{margin:0;font-size:clamp(25px,6.9cqmin,46px);font-weight:900;line-height:1.05;white-space:nowrap}
+#hold{flex:none;min-height:48px;padding:0 12px;border-radius:24px;background:linear-gradient(90deg,#ffd23e 50%,#fff 50%) 100% 0/200% 100%;font-size:13px;line-height:1.25;touch-action:none}
+.held{background-position:0 0!important;transition:background-position 1.5s linear}
+#hm{flex:1;min-height:0;display:flex;flex-direction:column;gap:14px}
+#cover{flex:1 1 44%;min-height:0;background:var(--paper);border-radius:26px;box-shadow:0 7px 0 #0000002b;padding:8px}
+#menu{flex:1 1 48%;min-height:0;display:grid;grid-template:repeat(2,minmax(0,1fr))/repeat(2,minmax(0,1fr));gap:12px}
+.m{display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:26px;padding:8px 6px;box-shadow:0 7px 0 #0000002b}
+.m:active{transform:translateY(5px);box-shadow:none}
+.m span{flex:1;min-height:0;width:86%}
+.m b{font-size:clamp(17px,4.8cqmin,28px);font-weight:900;line-height:1.3;white-space:nowrap}
+@container (min-aspect-ratio:1/1){#hm{flex-direction:row}#cover,#menu{flex:1 1 50%}}
+</style>
+<main id="home" class="scr">
+  <header><h1>もじもじ ゆのちゃん</h1><button id="hold">おうちのひと<br>（ながおし）</button></header>
+  <div id="hm"><div id="cover" aria-hidden="true"></div><div id="menu"></div></div>
+</main>
+
+<style>
+#top{flex:none;display:flex;align-items:center;gap:10px;padding:12px 16px 8px}
+.rb{flex:none;width:58px;height:58px;border-radius:50%;background:#fff;padding:12px;box-shadow:0 5px 0 #0000002b}
+.rb:active{transform:translateY(4px);box-shadow:none}
+#ask{flex:1;margin:0;text-align:center;font-size:clamp(20px,5.6cqmin,36px);font-weight:900;line-height:1.2;word-break:keep-all;text-wrap:balance}
+#stage{flex:1;min-height:0;padding:4px 16px 16px;display:flex;flex-direction:column;gap:12px;align-items:center}
+/* 表 */
+#board{flex:1;min-height:0;width:100%;max-width:760px;display:grid;grid-template:repeat(10,minmax(0,1fr))/repeat(5,minmax(0,1fr));gap:6px}
+#board.n{grid-template:repeat(5,minmax(0,1fr))/repeat(2,minmax(0,1fr));gap:12px;max-width:520px}
+#board button{background:var(--paper);border-radius:14px;box-shadow:0 3px 0 #0000002b;padding:2px;position:relative}
+#board svg{position:absolute;inset:4%;width:92%;height:92%}
+#board i{position:absolute;right:5px;top:5px;display:flex;gap:2px}#board i::before{content:""}#board u{width:9px;height:9px;border-radius:50%;background:#ffb300}
+#board .ok{background:#ffeaa0}
+@container (min-aspect-ratio:1/1){#board:not(.n){grid-template:repeat(5,minmax(0,1fr))/repeat(10,minmax(0,1fr));grid-auto-flow:column;direction:rtl;max-width:none}#board.n{grid-template:repeat(2,minmax(0,1fr))/repeat(5,minmax(0,1fr));max-width:none}}
+/* 書く */
+#word{flex:none;display:flex;align-items:center;justify-content:center;gap:12px;font-size:clamp(20px,5.6cqmin,34px);font-weight:900;line-height:1.2;min-height:56px}
+#word .emo{font-size:46px}#word em{font-style:normal;color:var(--red)}#word .face{width:54px;height:54px}
+#wr{flex:1;min-height:0;width:100%;display:grid;place-items:center;container-type:size}
+#pad{width:min(100cqw,100cqh);aspect-ratio:1;background:var(--paper);border-radius:24px;box-shadow:0 7px 0 #0000002b;touch-action:none;position:relative}
+#pad svg{position:absolute;inset:0}
+.bar{flex:none;display:flex;gap:10px;width:100%;max-width:620px}
+.bar button{flex:1;min-height:60px;border-radius:20px;background:#fff;box-shadow:0 5px 0 #0000002b;font-size:clamp(13px,3.7cqmin,22px);font-weight:900;white-space:nowrap}
+.bar button:active{transform:translateY(4px);box-shadow:none}
+.bar .go{background:var(--blue);color:#fff}
+.cnt{display:flex;flex-wrap:wrap;gap:4px;justify-content:center;max-width:134px}.cnt i{width:22px;height:22px;border-radius:50%;background:#ffd23e;border:3px solid #e59a00}
+@container (min-aspect-ratio:13/10){#stage.w{display:grid;grid-template:auto auto/minmax(0,1fr) minmax(0,.8fr);align-content:center;column-gap:24px}#stage.w #wr{grid-row:1/3;height:calc(100cqh - 110px)}#stage.w #word{flex-direction:column}#stage.w .bar{flex-wrap:wrap}#stage.w .bar button{flex:1 1 40%;min-height:52px}}
+/* 100の表 */
+#num{flex:none;width:100%;max-width:640px;height:clamp(104px,21cqh,180px);background:var(--paper);border-radius:24px;box-shadow:0 5px 0 #0000002b;display:flex;align-items:center;justify-content:center;gap:16px;padding:8px 16px}
+#num b{font-size:clamp(56px,17cqmin,104px);line-height:1;font-weight:900;min-width:1.25em;text-align:center}
+#num div{flex:1;max-width:300px;height:100%;display:flex;flex-direction:column;justify-content:center;gap:4px}
+#num span{font-size:clamp(18px,5cqmin,30px);line-height:1.15;font-weight:900;word-break:keep-all}#num svg{flex:1;min-height:0}
+#hund{flex:1;min-height:0;width:100%;max-width:760px;display:grid;grid-template:repeat(10,minmax(0,1fr))/repeat(10,minmax(0,1fr));gap:3px;touch-action:none}
+#hund button{background:var(--paper);border-radius:8px;font-size:clamp(14px,4.2cqmin,26px);font-weight:900;line-height:1}
+#hund button:nth-child(10n){color:var(--red)}#hund button.on{background:#ffd23e;transform:scale(1.16);z-index:1;position:relative}
+@container (min-aspect-ratio:13/10){#stage.h{display:grid;grid-template:minmax(0,1fr) auto/minmax(0,.7fr) minmax(0,1fr);gap:10px 20px}#stage.h #num{height:100%;flex-direction:column;gap:4px}#stage.h #num b{flex:none;font-size:clamp(34px,14cqh,96px)}#stage.h #num div{flex:1 1 0;min-height:0;height:auto;width:100%;text-align:center}#stage.h #hund{grid-area:1/2/3/3;height:100%}}
+/* クイズ */
+#stars{flex:none;display:flex;gap:4px;height:36px}#stars i{width:36px}
+#q{flex:1;min-height:0;width:100%;max-width:640px;display:grid;grid-template:repeat(2,minmax(0,1fr))/repeat(2,minmax(0,1fr));gap:14px}
+#q button{background:var(--paper);border-radius:26px;box-shadow:0 7px 0 #0000002b;font-size:clamp(54px,20cqmin,120px);font-weight:900;line-height:1;position:relative}
+#q svg{position:absolute;inset:8%;width:84%;height:84%}
+#rng{flex:none;display:flex;gap:8px;width:100%;max-width:640px}#rng button{flex:1;min-height:48px;border-radius:16px;background:#ffffffa6;font-size:clamp(14px,3.8cqmin,20px);white-space:nowrap}#rng [aria-pressed=true]{background:#ffd23e}
+.two{flex:1;min-height:0;width:100%;max-width:640px;display:flex;flex-direction:column;gap:16px}.two button{flex:1;min-height:0;border-radius:26px;box-shadow:0 7px 0 #0000002b;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:10px;font-size:clamp(22px,6.4cqmin,38px);font-weight:900}.two svg{flex:1;min-height:0;height:0}
+@container (min-aspect-ratio:13/10){.two{flex-direction:row;max-width:none}#q{grid-template:minmax(0,1fr)/repeat(4,minmax(0,1fr));max-width:none}}
+</style>
+<main id="play" class="scr" hidden>
+  <div id="top"><button class="rb" id="back" aria-label="もどる"></button><p id="ask" aria-live="polite"></p><button class="rb" id="say" aria-label="もういちど きく"></button></div>
+  <div id="stage"></div>
+</main>
+
+<style>
+#yay{position:fixed;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:16px;text-align:center;overflow:hidden;background:#ffd23e}
+#yay p{margin:0;font-size:clamp(24px,6.6vmin,44px);font-weight:900;line-height:1.3;background:#ffd23e;border-radius:24px;padding:4px 18px;word-break:keep-all}
+#yay .big{width:min(56vw,42vh);aspect-ratio:1}
+#next{min-height:72px;padding:0 40px;border-radius:36px;background:var(--red);color:#fff;font-size:26px;font-weight:900;box-shadow:0 6px 0 #97211b}
+#conf{position:absolute;inset:0;z-index:-1}.conf{position:absolute;top:-30px;width:18px;height:18px;border-radius:5px;animation:fall 3s linear infinite}
+.kao{position:absolute;top:-110px;animation:kao 5s linear infinite}.kao img{width:100%;height:100%;border-radius:50%;border:4px solid #fff;object-fit:cover;display:block}
+dialog{border:0;border-radius:24px;padding:20px;width:min(480px,calc(100% - 24px));max-height:92%;overflow:auto;background:#fff;color:var(--ink)}
+dialog::backdrop{background:#0008}
+dialog h2{margin:0;font-size:24px}fieldset{border:0;margin:14px 0 0;padding:0;display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+legend,h3{padding:0;margin:0 0 4px;font-size:16px}h3{margin-top:18px}
+label{min-height:44px;padding:0 14px;display:flex;align-items:center;gap:8px;border-radius:14px;background:#ffe9ef}
+input{width:20px;height:20px;accent-color:#e0322b;margin:0}
+input[type=text]{width:9em;height:44px;font:inherit;font-size:16px;padding:0 10px;border:2px solid #a06a7d;border-radius:10px;background:#fff;color:inherit;user-select:text;-webkit-user-select:text}
+input[type=range]{flex:1;width:auto;height:44px}
+#crop{width:140px;height:140px;border-radius:50%;border:7px solid #f5a800;touch-action:none;cursor:grab}
+#file{position:absolute;opacity:0;width:1px;height:1px}#zoomrow{flex:1 1 100%}
+#photo .pickb,#unpic{min-height:44px;padding:0 16px;border-radius:14px;background:var(--red);color:#fff;cursor:pointer}#photo #unpic{background:#ddd6c8;color:var(--ink)}
+.note{flex-basis:100%}dialog p,dialog li{margin:4px 0;font-size:14px}dialog ul{margin:0;padding-left:20px}
+.acts{display:flex;gap:10px;margin-top:18px;flex-wrap:wrap}.acts button{flex:1 1 150px;min-height:48px;border-radius:14px;background:var(--red);color:#fff}.acts #reset{background:#ddd6c8;color:var(--ink)}
+</style>
+<div id="yay" hidden><div id="conf"></div><div class="big"></div><p></p><button id="next">つづける</button></div>
+<dialog id="set" aria-labelledby="st">
+  <h2 id="st">おうちの方へ</h2>
+  <fieldset><legend>書くときの むずかしさ</legend><label><input type="radio" name="lv" id="lv1" value="1">1. 太い線をなぞる</label><label><input type="radio" name="lv" id="lv2" value="2">2. うすいお手本に書く</label><label><input type="radio" name="lv" id="lv3" value="3">3. お手本なしで書く</label><p class="note">1は途中で指を離しても続きから書けます。2と3は1画ずつ書ききる練習です。</p></fieldset>
+  <fieldset><legend>音</legend><label><input type="checkbox" id="voice">読み上げ</label><label><input type="checkbox" id="sound">効果音</label></fieldset>
+  <fieldset id="photo"><legend>顔写真</legend>
+    <canvas id="crop" width="240" height="240" hidden aria-label="写真の切り抜き"></canvas>
+    <label id="zoomrow" hidden>大きさ<input type="range" id="zoom" min="1" max="4" step="0.02" value="1"></label>
+    <label class="pickb"><input type="file" id="file" accept="image/*">写真を選ぶ</label><button type="button" id="unpic" hidden>写真を消す</button>
+    <label>呼び名<input type="text" id="nick" maxlength="10" placeholder="ゆのちゃん" autocomplete="off"></label>
+    <p class="note" id="phmsg"></p>
+  </fieldset>
+  <h3>練習した記録</h3><p id="rec"></p>
+  <h3>バージョン</h3><ul id="log"></ul><p id="hist"></p>
+  <p>書き順データ：<a href="https://kanjivg.tagaini.net" target="_blank" rel="noopener">KanjiVG</a>（Ulrich Apel、CC BY-SA 3.0）を加工して使用</p>
+  <div class="acts"><button id="reset">記録を消す</button><button id="close">閉じる</button></div>
+</dialog>
+
+<script>
+{
+/* ===== バージョン管理：新しい版を先頭に追加する ===== */
+const CHANGELOG=[
+  {v:'1.0.0',date:'2026-12-30',note:'初版。ひらがな46文字と1〜10の書き順、100までの読み方、クイズ'},
+];
+const VERSION=CHANGELOG[0].v;
+
+/* 書き順：文字 → [1画ずつの線, 番号の位置]。KanjiVG（CC BY-SA 3.0）を加工 */
+const STROKES={"あ":[["M31.01,33c0.88,0.88,2.75,1.82,5.25,1.75c8.62-0.25,20-2.12,29.5-4.25c1.51-0.34,4.62-0.88,6.62-0.5","M49.76,17.62c0.88,1,1.82,3.26,1.38,5.25c-3.75,16.75-6.25,38.13-5.13,53.63c0.41,5.7,1.88,10.88,3.38,13.62","M65.63,44.12c0.75,1.12,1.16,4.39,0.5,6.12c-4.62,12.26-11.24,23.76-25.37,35.76c-6.86,5.83-15.88,3.75-16.25-8.38c-0.34-10.87,13.38-23.12,32.38-26.74c12.42-2.37,27,1.38,30.5,12.75c4.05,13.18-3.76,26.37-20.88,30.49"],[[23,35],[42,19],[58,42]]],"い":[["M21.5,29.66c2.01,2.17,2.61,4.68,2.17,7.43c-3.09,19.16-1.03,32.01,7.93,41.45c6.12,6.45,6.26,3.14,7.04-5.21","M72.96,36.51c9.44,8.05,17.79,18.82,18.41,33.83"],[[15,27],[62,33]]],"う":[["M42,15.5c5.62,2.12,9.62,3,12.88,3c8.27,0,8,1.12-0.38,5.5","M33,42.38c2.12,1.12,4.12,2.88,8.5,1.38c4.38-1.5,12.75-7.12,18.5-7c5.75,0.12,10.25,5,10.25,18c0,15.49-8.25,30.24-24.37,41.24"],[[34,14],[29,40]]],"え":[["M40.52,13.25c5.62,2.12,10,3,14.12,3c8.27,0,8,1.12-0.38,5.5","M32.52,45.12c1.88,1.25,4.5,1.75,7.38,0.62c3.29-1.29,17-7.88,21.25-9.88c4.25-2,8.32,0.04,4.38,4.62c-12.26,14.27-27.26,31.52-39.51,44.4c-3.26,3.42-0.58,3.54,1.5,1.37c13.5-14.12,18.12-20.12,23.62-20.12c7.13,0,3.5,16.75,6.75,22.38c3.25,5.63,19.12,3.75,26.12,2.12"],[[34,14],[25,44]]],"お":[["M22.88,35.12c1.38,1,3.62,2.38,6,2.12c2.38-0.26,19.62-5.12,21.12-5.74c1.5-0.62,4-1.25,5.88-2","M41.5,16.12c2.25,1,3.59,4.39,3.12,7.38c-2.5,16.12-3.37,45.53-2.25,58.38c0.75,8.62-0.64,10.45-7.12,7.12c-5.13-2.62-13.75-8-13.75-12.38c0-7.5,24.38-23.62,44.75-23.62c17.25,0,25,8.25,25,17.25c0,8.25-9.38,18.88-26.75,21","M73,22.12c5.38,2.62,8.88,5.88,10.62,8.25c2.27,3.08,0.38,4.5-1.12,5"],[[17,35],[33,17],[64,22]]],"か":[["M24.62,38.62c1.88,1.62,4.65,2.33,8.62,1c25.5-8.5,29.5-4.13,29.5,7.62c0,9.38-1.24,17.46-4.25,25.25c-7.62,19.76-10.87,17.39-16.12,10.89","M48.5,17.5c1,1.38,1.29,4.7,0.5,7.12c-5,15.25-18.02,40.93-19.62,43.88c-3.12,5.75-6.38,11.88-9.38,16.25","M77.37,31.62c7.5,6.88,13.25,15.75,15,24.88"],[[17,37],[40,16],[70,30]]],"き":[["M30.5,30.25c1.88,0.75,4.64,1.06,5.88,0.88c6.75-1,22.25-4.5,26.5-6c2.17-0.76,3.5-1.25,4.88-2.12","M36.25,48.7c2.01,0.85,4.97,1.2,6.29,0.99c7.23-1.13,23.82-5.09,28.37-6.79c2.32-0.86,3.75-1.41,5.22-2.4","M42,14.12c1.5,0.88,3.13,2.94,4,5.12c5.5,13.76,16,29.26,26.37,40.76c7.64,8.47,9.12,9.38-6,3.88","M33.75,83.25c10.62,9.75,27.25,8.62,38.12,5"],[[24,30],[28,48],[32,13],[24,77]]],"く":[["M60.66,15c0.5,1.62,0.35,5.44-1,7.38c-6.75,9.62-14.3,19.08-18.62,24.5c-4,5-3.79,7.03-0.88,11c5.5,7.5,12.75,18.75,17.62,27.25c1.48,2.59,2.75,4.75,4.5,8.62"],[[54,12]]],"け":[["M24.67,19.75c1.25,1.5,2.62,3.75,2.12,6.38c-3,15.88-6.5,29.5-4.88,44.62c2.02,18.84,2.25,4.75,6.75-3.5","M53.67,38.62c2.12,1.38,4.28,1.89,6.88,1.5c8.25-1.25,15.39-2.57,20.62-4c2.76-0.74,5.26-1.12,6.88-1.12","M71.67,14.38c2.13,1.37,2.88,3.35,2.88,5.12c0,11.62,0.12,20.38,0.12,30.12c0,20.75-0.62,30.88-12.5,42.25"],[[16,19],[47,37],[64,13]]],"こ":[["M34.75,26.75c1.12,0.88,2.91,2.01,6,1.5c7.62-1.25,14.11-2.56,22.38-2.62c15.5-0.12,5.88,5-5.75,9","M30,68.12c2.25,14.5,15.26,17.96,31,16.75c6.5-0.5,11.88-1.25,17.62-2.88"],[[28,26],[24,68]]],"さ":[["M27,38.9c2.42,1.33,5.38,1.47,8.32,1.06c8.79-1.24,28.67-7.76,34.15-10.43c2.79-1.36,3.78-1.91,6.28-3.53","M41.5,13.88c1.5,0.88,3.63,2.94,4.5,5.12c5.5,13.75,15.25,27.62,26.87,39.5c7.98,8.15,6.38,10-6,3.12","M35.25,80.5c4.5,11.75,20.88,12.5,38.38,7.5"],[[21,38],[32,13],[28,77]]],"し":[["M39.12,17.5c1.25,3.12,0.93,6.74,0.38,10.25c-2.12,13.5-3,26.5-3,39.12c0,27.38,19.88,30.12,45.5,17.25"],[[31,14]]],"す":[["M15.5,37.12c2.88,2.12,6.94,1.51,12.75,0.25c16.12-3.5,36.14-5.38,46.62-6.5c7-0.75,11.88-0.62,17.75,0.12","M57.62,13.38c2,1.5,2.75,3.25,2.75,5.88c0,10.38,0,35.12,0,40.75c0,14.62-15.62,16.38-15.62,1.75c0-14.25,18-14.12,18,6.38c0,13.25-7.75,21.5-16,28.38"],[[9,36],[49,14]]],"せ":[["M16.5,49.93c2.88,2.42,6.86,1.57,12.75,0.53c19-3.34,33-5.72,47.12-7.64c6.99-0.95,11.88-1.21,17.75-0.36","M69.74,17.75c2,1.5,2.75,3.25,2.75,5.88c0,10.38,0,17.88,0,23.5c0,25.62-5.75,23.25-11.88,19","M35.62,26.25c2,1.5,2.75,3.25,2.75,5.88c0,10.38,0,28.38,0,34c0,14.5,6.38,19.55,20.14,19.55c10.24,0,13.74,0.07,22.61-1.68"],[[10,48],[61,16],[28,25]]],"そ":[["M38.4,22c1.88,1.25,4.98,1.05,7.5,0.38c6.5-1.75,13.25-3.75,19.38-5.38c4.63-1.23,7.18,2.06,3.62,5.25c-12.12,10.87-31.14,24.4-40,30.25c-6.25,4.12-5.88,5.75,1.38,3.88c17.08-4.42,35.96-8.68,50.12-10.38c9.38-1.12,9.62,0.12,0.5,1.38c-15.82,2.17-34.38,14.25-34.38,26.5c0,12.88,11.62,20.38,31.5,16.62"],[[32,20]]],"た":[["M24.38,35.38c1.38,0.62,3.88,1.51,6.38,1.12c6.5-1,16.25-2.88,24.88-4.75c2.64-0.57,5.38-1.5,7.62-2.38","M45,16.88c0.75,1.25,0.87,3.62,0.38,5.25c-6.35,20.94-12.75,36.37-18.88,52.37c-1.36,3.56-4.75,11.75-6,14.62","M56.38,53.25c12.38-2.75,18.25-3.7,23.62-3.12c15.12,1.62-1.12,2.25-4.25,4.88","M54.13,82.25c4.38,7,14.25,8.12,34.5,5.62"],[[17,35],[35,16],[52,51],[47,80]]],"ち":[["M24.5,32.62c1.38,0.62,3.88,1.51,6.38,1.12c6.5-1,18.25-4.12,26.88-6c2.64-0.57,5.38-1.5,7.62-2.38","M45.62,15.62c0.75,1.25,0.71,3.58,0.38,5.25c-3,15-4.25,22.59-8.38,38.62c-3.25,12.62-5.38,11.12,3.62,4.38c8.29-6.21,19.75-9.5,28.5-9.5c8.62,0,14.58,5.88,14.5,14.5c-0.12,13.5-16.5,20.62-29.88,23.25"],[[20,29],[37,16]]],"つ":[["M14,44.75c1.88,1.62,4.68,2.09,8.12,0.62c17.88-7.62,30-11.12,44.88-10.88c12.56,0.21,22.98,7.17,22.87,19.17c-0.18,18.77-24.75,28.71-45.01,32.08"],[[10,40]]],"て":[["M20.5,26.38c1.87,1.62,4.42,1.97,8.12,1.37c21.75-3.5,33-5.12,50.12-8.38c12.34-2.34,13-0.88,0.38,1.38c-17.89,3.19-33.78,19.12-33.78,37.62c0,20.5,17.91,30.25,35.16,30.25"],[[16,20]]],"と":[["M35.5,18.38c1.74,0.74,3.62,2.62,4.12,5.37c0.5,2.75,4.75,25,5.38,28.12","M78.12,25.5c0.25,1.88,0.04,4.09-2.25,5.75c-6.37,4.63-13.22,8.49-22.75,15.25c-12.88,9.12-21.62,18.38-21.62,27.5c0,10.12,8.5,13.88,26.88,13.88c6.25,0,14.75-0.12,21.62-1.25"],[[28,19],[69,22]]],"な":[["M22.88,28.96c1.18,0.58,3.3,1.1,5.47,1.05c5.53-0.13,10.9-0.98,16.52-2.42c4.82-1.23,9.13-3.12,11.38-4.22","M42.99,14c0.63,0.89,0.56,2.52,0.31,3.72c-2.96,14.16-7.95,26.56-14.25,37.87c-2.05,3.69-4.25,7.24-6.55,10.65","M72.26,23.25c6.88,2.5,12.62,5.62,14.75,9.5c4.06,7.41-0.25,3.38-3.5,3.88","M68.88,44.62c-1,1.88-2.14,5.24-1.88,8.25c0.62,7,1.5,13.12,1.5,20.62c0,20-27.88,19.75-27.88,9.38c0-5.62,8.25-8.25,13.88-8.25c8.75,0,21.5,3.25,29.75,11.5"],[[18,24],[33,12],[65,22],[64,42]]],"に":[["M24.53,22.75c1.25,1.5,1.62,3.75,1.12,6.38c-3,15.88-9,32.5-7.38,47.62c2.02,18.84,4.5,5.75,8.5-3.5","M53.2,30.64c0.96,0.79,2.44,1.58,5.1,1.35c6.98-0.61,15.01-3.3,22.04-3.36c13.19-0.11,1.5,3.75-8.39,7.35","M52.53,68c1.76,12.92,11.92,16.01,24.23,14.93c5.08-0.45,8.9-0.8,14.27-2.06"],[[17,22],[47,29],[46,66]]],"ぬ":[["M25.38,28.5c2,1.38,2.97,3.23,3.38,5.88c1.87,12.18,4.12,23.92,8.54,34.67c1.79,4.36,3.96,8.33,6.84,12.46","M57.12,19.25c0.88,2.12,1.06,3.79,0.62,5.88c-3.12,15-13.14,39.81-18.12,48.62c-11.87,21-20.62,1.25-20.62-4.5c0-22.63,43.75-44.25,62.36-29.59c7.66,6.03,9.8,14.58,9.14,23.34c-2,26.75-32.88,28.38-32.88,16.88c0-9.38,17.38-7.12,27.12-1.12c3.1,1.91,7.25,5.25,9.5,7.5"],[[18,28],[47,17]]],"ね":[["M33.29,14.5c1.62,1.62,2.1,3.21,1.88,5.88c-1.03,11.93-2.06,31.66-2.53,53.12c-0.1,4.62-0.18,9.31-0.22,14","M17.16,37.88c1.62,0.88,3.25,1.38,5.62,0.75c2.14-0.56,7.8-2.31,12.37-4.03c6.26-2.35,6.88-1.47,3.12,3.63c-5.56,7.53-13.02,17.38-18.48,26.77c-5.6,9.62-3.45,8.3,2,3c19.12-18.62,38.5-39.12,54.12-39.12c11.38,0,12.88,11.25,12.88,32.5c0,28.62-30.18,24.88-30.18,16.26c0-9.63,18.73-7.82,28.06-1.88c2.75,1.75,5.88,4.88,7.5,6.75"],[[26,14],[13,34]]],"の":[["M53.82,28.62c1,1.5,1.34,4.12,0.88,6.62c-1.75,9.5-6.89,25-10.75,33.12c-9.63,20.26-16.55,14.74-24.38-1.98c-9.13-19.5,23.5-48.88,50.63-40.38c32.38,10.15,28,54.62-4.75,60.88"],[[46,35]]],"は":[["M24.51,18c1.25,1.5,2.15,4,1.62,6.62c-3.5,17.62-6.98,36.4-4,54.88c2.5,15.5,1.12,2,5.62-6.25","M49.64,37.89c2.41,1.57,4.85,2.16,7.8,1.71c9.36-1.43,17.46-2.94,23.4-4.57c3.12-0.86,5.96-1.29,7.8-1.29","M69.77,16.5c2.25,2.12,2.88,4.12,2.88,6.5c0,2.38,1.5,38.62,1.5,48c0,22.5-30.62,19.62-30.62,10.5c0-9.75,23.88-5.62,29.5-2.88c5.62,2.74,11.98,8.26,13.36,9.38"],[[17,18],[43,36],[60,16]]],"ひ":[["M20,25.12c1.25,0.88,3.75,2.25,6.5,1.38c2.75-0.87,7.31-2.38,11.38-4.5c6-3.12,8.42-1.01,4.25,4c-27.13,32.62-23.76,58.5-1.52,62.88c18.07,3.56,37.63-16.38,35.63-56.51c-0.72-14.5-0.17-14.78,4.12-1.75c3.76,11.38,10.26,20.76,16.14,26.5"],[[15,21]]],"ふ":[["M42.63,15.62c3.62,3.38,7.5,5.38,12.74,6.13c9.59,1.37,3.5,3.38-1.88,6.12","M43.63,46.88c1.88,4.62,7.5,9.41,14.25,17.5c10.62,12.74,0.49,30-19.13,21.62","M16.5,73.38c0.75,4,1.88,8.12,5,10.12c1.16,0.74,0.12-3.38,13.25-9.12","M80.13,61.88c5.12,3.38,10.28,7.49,11.38,8.88c6.75,8.5-0.25,4.62-4.62,7.12"],[[37,14],[38,44],[14,68],[69,59]]],"へ":[["M15,48.75c2.25,1.62,4.67,1.96,7-0.38c3.62-3.62,7.46-6.54,11.25-10.5c5.5-5.75,8.48-4.75,13.12-0.88c12.12,10.12,30.38,25.12,33.38,27.38c3,2.26,12.37,10.38,13.87,11.63"],[[10,43]]],"ほ":[["M24.51,18.75c1.25,1.5,2.15,4,1.62,6.62c-3.5,17.63-6.98,37.4-4,55.88c2.5,15.5,1.12,2,5.62-6.25","M53.08,21.13c1.9,1.28,3.82,1.76,6.14,1.4c7.36-1.17,13.73-2.4,18.41-3.73c2.46-0.7,4.69-1.05,6.13-1.05","M53.83,44.3c2.21,1.44,4.46,1.98,7.16,1.57c8.59-1.31,15.78-2.44,21.23-3.94c2.87-0.79,5.72-1.18,7.41-1.18","M72.51,23c1.38,1.62,1.62,4.12,1.62,6.5c0,2.38,2,35.12,2,44.5c0,17.5-29.88,17.12-29.88,8c0-9.75,21.38-7.88,29.5-2.88c5.33,3.28,12,8.25,13.38,9.38"],[[17,18],[46,20],[46,46],[66,29]]],"ま":[["M29.83,32.28c2.2,1.15,4.43,1.5,7.14,1.26c11.54-1.04,25.94-3.12,34.66-4.85c2.87-0.57,5.45-0.44,7.13-0.44","M33.83,51.84c2.45,1.61,4.94,1.72,7.94,1.26c9.52-1.46,17.87-3.1,27.03-5.16c3.22-0.72,6.34-1.32,8.21-1.32","M55.81,14c1.52,1.8,1.8,4.57,1.8,7.19c0,2.63,0.46,43.88,0.46,54.25c0,21.3-30.07,19.96-30.07,9.86c0-10.79,25.88-9.93,38.57-3.18c6.12,3.25,11.55,6.38,14.8,9.13"],[[24,28],[27,51],[47,13]]],"み":[["M32.5,26c1.88,1.75,4.06,1.7,6.88,1.25c3.88-0.62,7.62-1.75,11.88-3.12c4.26-1.37,6.25-0.12,4.5,5.12c-1.75,5.24-6.66,17.39-12,30.12c-13.63,32.51-29.26,29.26-29.26,18.63c0-14.25,20.48-15.36,33-13.5c18.5,2.75,30,6.62,44.38,14.25","M79.38,54.75c0.75,2.38,0.49,4.37,0,6.25c-2.12,8.12-7.5,25-22.12,33.75"],[[27,25],[71,52]]],"む":[["M19.59,31.65c2.1,1.55,4.24,1.66,6.81,1.21c8.17-1.41,15.33-2.98,23.19-4.96c2.76-0.69,5.44-1.27,7.05-1.27","M37.02,15.5c1.62,1.25,2.31,2.88,2.12,5.25c-0.88,11.12-1.5,20.75-4,34.88c-3.61,20.44-19.25,16.99-18.62,7.37c0.5-7.74,6.25-12.86,12.62-13.5c5-0.5,14.28,1.93,5.88,15c-12.62,19.62-11.42,24.51,5.11,25.54c10.98,0.68,19.26,0.72,28.49-0.92c14.15-2.5,7.4-2.63,7.4-11.13","M78.52,36.25c6.88,3.12,11.71,5.95,14.88,10.12c6.25,8.25-1.38,3.62-4.5,4.5"],[[13,29],[27,13],[70,35]]],"め":[["M27.48,31.75c1.75,1,2.41,3.09,2.5,5.25c0.5,11.62,2.75,23.5,7.25,31.38c1.39,2.44,5.38,8.5,7.25,10.38","M59.6,19.38c1,1.5,1.35,4.12,0.88,6.62c-2.75,14.62-13.62,37.75-20.1,47.24c-12.28,17.14-16.78,13.14-22.28,0.64c-5.38-15.38,26.4-42.18,53.42-35.28c29.08,8.27,23.96,46.02-7.98,50.15"],[[20,30],[50,18]]],"も":[["M49.17,14.75c1.88,1.88,1.86,4.52,1.12,8c-3,14.25-5,26.62-7,42.12c-2.55,19.73-0.75,29.88,17,29.86c20.25-0.02,28.63-13.11,20.01-35.73","M26.54,34.62c1.12,0.88,2.87,2.21,6,2c11.12-0.75,20-2.12,27.74-3.46c3.88-0.67,5.88-1.17,8.88-1.04","M26.42,53.38c-1.5,4,1,6.75,7.75,6.75c8.75,0,17.62-1,22.88-1.88c2.01-0.33,5.38-1,7.5-1.75"],[[41,14],[21,30],[22,51]]],"や":[["M18,49.38c1.88,1.62,5.25,2.5,8.62,0.88c18.51-8.88,35.76-19.38,50.83-19.26c9.02,0.14,16.01,4.13,15.93,12.29c0,8.33-10.88,16.58-24.5,17.83","M47.13,15.88c5.12,0.88,10.41,4.05,11.5,6.62c2.12,5-1,2.38-2.88,2.62","M30,24.38c2.38,1.88,3.28,2.87,3.88,5.25c2.62,10.5,11.12,41.12,14.75,52.5c0.65,2.04,1.88,6.25,2.88,9.38"],[[13,44],[40,14],[19,25]]],"ゆ":[["M21.05,25.38c1.38,1.5,2.02,4.13,1.5,6.25c-2.88,11.75-4,22.25-2.12,35c2.77,18.85,1.12,3.88,3.25-1.5c9-22.75,27.24-34.5,44.38-34.5c16.88,0,21.88,11.38,21.88,20.25c0,27.38-30.88,29.62-43,16.75","M58.42,16.75c2.62,1.75,3.17,3.13,3.5,7.12c0.88,10.5,1.4,18.72,1.62,29.38c0.5,24-6.25,32-12.38,39.25"],[[13,22],[50,16]]],"よ":[["M58.24,35.38c7.5-1.28,13.74-2.63,18.5-4.1c2.5-0.77,4.77-1.15,6.25-1.15","M54.62,13.88c2.25,2.12,2.98,4.13,2.88,6.5c-0.75,17-0.12,34.88,1.39,53.5c1.88,23.07-34.89,20.88-34.89,11.5c0-12,26.25-8,35.98-4.12c8.1,3.23,11.52,4.88,18.52,10.38"],[[62,29],[46,15]]],"ら":[["M35.33,15c3.75,3,9.22,4.41,16.5,4.25c11.12-0.25-0.25,2.38-1.25,3.5","M35.83,35.75c-2.14,4.34-2.79,8.67-3.11,13.24c-0.42,5.84-0.31,12.05-2.14,19.13c-3.16,12.27,1.49,4.77,3,3.5c11.88-10,21.7-12.67,32.61-12.49c9.21,0.15,16.85,5.19,16.76,13.88c-0.12,13.6-14.24,21.49-32.49,22.49"],[[29,14],[27,35]]],"り":[["M38.75,25.25c1.25,1.5,2.24,4.03,1.62,6.62c-2.88,12.13-6.29,29.65-4.25,42.38c2,12.5,1.75-0.75,5.62-6.25","M69.37,18.75c2.25,2.12,2.88,4.12,2.88,6.5c0,2.38,0,26.38,0,35.75c0,16.5-5,25.75-12.62,33.12"],[[30,25],[62,17]]],"る":[["M34.31,20.38c1.75,1.25,4.62,2.62,8.5,1.5c3.88-1.12,9.62-2.5,15.62-4.62c6-2.12,7.5-0.12,4.38,4.25c-3.12,4.37-18.89,24.62-27.75,34c-8.5,9-13.09,11.89,0.75,3.25c15.62-9.75,43-10.88,43,13.38c0,22.5-40.88,24.5-40.88,12.62c0-11.25,18.12-8.75,24.38-0.38"],[[29,19]]],"れ":[["M34.48,13c1.5,1.38,2.83,3.74,2.5,6.38c-0.5,4-2.75,44.5-2.75,52.88c0,8.38,0.12,16.62,0.12,19.5","M16.98,40.75c2.12,1.38,3.74,1.46,7.5,0c4.5-1.75,6.55-2.66,13-5.5c4.25-1.88,4.4,0.24,2.5,3.5c-5.25,9-10.5,16.75-18.88,27.62c-7.55,9.81-6.93,12.85,3.25,3.12c14-13.38,20.34-19.76,33.88-32.5c6.38-6,19.39-12.09,18.14,0.88c-1.02,10.63-1.89,22.13-2.29,30.75c-1.02,21.71,11.53,18,20.15,8.63"],[[27,13],[12,36]]],"ろ":[["M36.95,21.88c1.5,2,4.62,3.62,8.5,2.5c3.88-1.12,8.12-2.25,14.12-4.38c6-2.13,6.53-0.1,3.38,4.25c-7.88,10.88-18,22.75-27.5,35.25c-7.49,9.86-10.68,11.32,2.88,2.25c17.38-11.62,46.62-14,46.62,8.12c0,15.62-16,22.5-32.12,25.12"],[[31,19]]],"わ":[["M38.53,14.75c1.5,1.38,2.22,3.73,2,6.38c-1,11.87-2.75,44.49-2.75,52.87c0,8.38-0.62,16.62-0.62,19.5","M17.53,40.75c2.12,1.38,3.68,1.3,7.5,0c5.88-2,9.8-3.16,16.25-6c4.25-1.88,6.12,0,2.75,4c-6.72,7.96-13,16.5-22.12,27.88c-7.75,9.66-7.54,12.21,3,2.88c21.88-19.38,49.75-35.62,63.5-21c14.36,15.27,1.62,36.62-23.38,42.62"],[[31,13],[12,36]]],"を":[["M28.56,27.87c1.62,1.13,3.17,1.64,6.01,1.12c10.86-1.99,16.74-3.37,24.71-4.72c3.64-0.62,5.65-0.93,8.4-0.75","M49.93,14.38c0.75,1,1.48,3.22,0.38,5.62c-4.62,10.12-10,20.75-17.12,30.25c-9.25,12.33-9.25,11.19,2.12,2.5c9-6.88,23.75-12.12,22.88,19.88","M83.06,39.88c0.62,1.75,0,4-3,5.75c-3,1.75-49.62,24.16-44.75,38.25c3.28,9.48,17.93,9.12,29.98,7.75c4.48-0.51,9.15-1.12,12.4-1.75"],[[22,26],[40,13],[77,37]]],"ん":[["M56.35,16.5c0.75,1.75,1.13,5.83-0.38,8.25c-7,11.25-27.22,43.47-33.88,54.37c-9,14.75-7.62,16.25,1.5,1.25c17.86-29.36,32-23.76,32-6.75c0,25,19,26.5,34.25-5"],[[46,16]]],"2":[["M30.51,35.83c2.93-14.12,14.92-20.05,25.33-20.05c13.87,0,25.18,5.64,25.18,19.06c0,14.74-6.25,22.99-53.52,55.89c12.28,0,49.25,0,56.05,0"],[[23,32]]],"3":[["M32.23,28.07c3.61-7.23,13.73-12.39,23.37-12.39c15.36,0,23.16,6.78,23.16,15.88c0,8.96-3.61,18.61-22.98,18.33c-6.44-0.1-6.37,0.27,0,0c20.81-0.87,27.46,8.53,27.46,20.81c0,11.99-12.86,21.68-26.73,21.68c-13.87,0-24.38-5.67-29.01-13.18"],[[25,27]]],"4":[["M60.96,16.08c-5.06,9.1-28.1,48.04-34.46,58.45c14.16,0,50.53,0,57.03,0","M66.55,47.33c0,7.23,0,38.76,0,45.11"],[[55,12],[59,46]]],"5":[["M34.49,16.94c-0.29,7.51-1.66,30.19-2.1,38.57c8.67-7.66,15.75-12.27,27.21-12.27c13.69,0,24.45,6.76,24.45,23.22c0,16.96-13.49,25.67-26.64,25.67c-12.01,0-22.99-3.94-28.91-12.1","M34.49,16.94c4.62,0,39.08,0,45.58,0"],[[26,20],[38,12]]],"6":[["M67.87,15.79c-14.6,9.39-38.87,23.99-38.87,53.61c0,15.14,14.02,23.02,27.86,23.02c15.17,0,26.9-8.48,26.9-25.4c0-14.93-11.47-23.92-26.15-23.92c-17.05,0-28.61,10.26-28.61,26.3"],[[61,12]]],"7":[["M25.5,17.81c0,3.61,0,13.01,0,17.34","M26.61,17.15c5.35,0,46.48,0,53.71,0c-8.09,18.36-29.36,67.56-32.54,75.5"],[[17,21],[29,13]]],"8":[["M82.19,31.68c0.29,3.03-24.19,14.34-27.75,16.33c-13.43,7.52-26.44,12.28-26.44,25.29c0,10.98,8.67,18.86,26.16,18.86c18.21,0,28.76-8.28,28.76-19.11c0-12.03-12.88-17.77-27.6-24.75c-14.02-6.65-24.13-8.67-23.99-18.93c0.12-8.67,8.82-13.73,22.98-13.73c14.16,0,27.31,6.94,29.19,21.68"],[[71,33]]],"9":[["M77.1,31.68c0.72-7.08-1.59-16.47-16.91-16.47c-15.32,0-35.69,12.14-35.69,30.49c0,11.13,10.8,14.63,16.44,14.63c5.64,0,26.81-3.31,34.65-23.31c2.89-7.37,8.98-19.31,3.32-5.2c-8.17,20.38-20.12,48.94-24.74,60.79"],[[75,18]]],"1":[["M54.5,15.5V93"],[[43,20]]],"10":[["M22.5,24.1L22.5,84.5","M70.8,24.1C62.8,24.1 49.1,31.0 49.1,53.8C49.1,76.7 61.1,83.9 71.1,83.9C81.2,83.9 92.7,75.6 92.7,53.7C92.7,31.9 81.0,24.1 70.8,24.1"],[[10,26],[64,20]]]};
+
+const $=i=>document.getElementById(i),R=n=>Math.floor(Math.random()*n);
+const mix=a=>{a=[...a];for(let i=a.length;i>1;){const j=R(i--);[a[i],a[j]]=[a[j],a[i]]}return a};
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+
+/* ===== 保存（この端末のブラウザ内だけ） ===== */
+const KEY='yuno-moji';
+let S={lv:1,voice:true,sound:true,done:{},quiz:0,max:10,pic:'',nick:'',ver:[]},had=false;
+const load=k=>{try{return JSON.parse(localStorage.getItem(k)||'null')}catch{return null}};
+{const o=load(KEY);if(o){S={...S,...o};had=true}}
+// 同じ場所に置いたほかの「ゆの」アプリに写真があれば、最初の1回だけ引き継ぐ
+if(!had){const o=[load('mori-ouchi'),load('yuno-tokei')].find(o=>o&&o.pic);if(o){S.pic=o.pic;S.nick=o.nick||''}}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
+if(S.ver.at(-1)?.v!==VERSION){S.ver.push({v:VERSION,at:today()});save()}   // 版の自動記録
+const name=()=>S.nick||'ゆのちゃん';
+
+/* ===== 絵 ===== */
+const svg=(s,v='0 0 100 100')=>`<svg viewBox="${v}" aria-hidden="true">${s}</svg>`;
+const C=(x,y,r,f)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${f}"/>`;
+const E=(x,y,a,b,f,o='')=>`<ellipse cx="${x}" cy="${y}" rx="${a}" ry="${b}" fill="${f}" ${o}/>`;
+const B=(x,y,w,h,r,f)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${f}"/>`;
+const P=(d,f)=>`<path d="${d}" fill="${f}"/>`;
+const L=(d,s,w=3)=>`<path d="${d}" fill="none" stroke="${s}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+const K='#2a2238',SK='#fbd5b2',HR='#4a2c1e',STAR='M50 6L63 36 95 39 71 61 78 93 50 76 22 93 29 61 5 39 37 36Z';
+const COL=['#e0322b','#1c6fd6','#23924a','#e07a00'];   // 1画目から順の色
+const hasPic=()=>/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(S.pic);
+let uid=0;
+const girl=()=>C(10,40,15,HR)+C(90,40,15,HR)+C(15,56,8,SK)+C(85,56,8,SK)+C(50,54,36,SK)+P('M14 52Q12 14 50 13 88 14 86 52 78 34 62 34 50 40 38 34 22 34 14 52Z',HR)+P('M20 26L6 16 8 36ZM20 26L32 16 32 36ZM80 26L94 16 92 36ZM80 26L68 16 68 36Z','#e8352c')+C(20,26,4,'#ffc914')+C(80,26,4,'#ffc914')+C(35,56,4.5,K)+C(65,56,4.5,K)+C(36.5,54.5,1.5,'#fff')+C(66.5,54.5,1.5,'#fff')+E(26,68,6,4,'#ff8a8a','opacity=".7"')+E(74,68,6,4,'#ff8a8a','opacity=".7"')+L('M42 70Q50 78 58 70',K);
+const photo=()=>`<clipPath id="f${++uid}"><circle cx="50" cy="50" r="44"/></clipPath>`+C(50,50,50,'#f5a800')+`<image href="${S.pic}" x="6" y="6" width="88" height="88" preserveAspectRatio="xMidYMid slice" clip-path="url(#f${uid})"/>`;
+const yuno=()=>hasPic()?photo():girl();
+const pencil=(x,y,r,k)=>`<g transform="translate(${x} ${y}) rotate(${r}) scale(${k})">${P('M0 0L-9 -22H9Z','#fbd5b2')+P('M0 0L-3.5 -9H3.5Z',K)+B(-9,-86,18,64,0,'#ffc914')+B(-3,-86,6,64,0,'#f0a800')+B(-9,-96,18,12,0,'#b9c3cc')+B(-9,-108,18,14,5,'#ff7d9c')}</g>`;
+const glyph=(c,w=9,col)=>STROKES[c][0].map((d,i)=>L(d,col||COL[i%4],w)).join('');
+const gsvg=(c,w=9,col=K)=>svg(glyph(c,w,col),'0 0 109 109');
+
+/* ことば：ゆ は本人の顔 */
+const WORD={あ:['あり','🐜'],い:['いぬ','🐶'],う:['うさぎ','🐰'],え:['えんぴつ','✏️'],お:['おにぎり','🍙'],か:['かに','🦀'],き:['きりん','🦒'],く:['くるま','🚗'],け:['けむし','🐛'],こ:['こあら','🐨'],さ:['さかな','🐟'],し:['しか','🦌'],す:['すいか','🍉'],せ:['せっけん','🧼'],そ:['そり','🛷'],た:['たこ','🐙'],ち:['ちず','🗺️'],つ:['つき','🌙'],て:['てがみ','✉️'],と:['とけい','⏰'],な:['なす','🍆'],に:['にわとり','🐔'],ぬ:['ぬいぐるみ','🧸'],ね:['ねこ','🐱'],の:['のりまき','🍣'],は:['はな','🌸'],ひ:['ひよこ','🐤'],ふ:['ふね','🚢'],へ:['へび','🐍'],ほ:['ほし','⭐'],ま:['まつ','🌲'],み:['みかん','🍊'],む:['むしめがね','🔍'],め:['めがね','👓'],も:['もも','🍑'],や:['やま','⛰️'],ゆ:['',''],よ:['よる','🌃'],ら:['らいおん','🦁'],り:['りんご','🍎'],る:['さる','🐵'],れ:['れもん','🍋'],ろ:['ろうそく','🕯️'],わ:['わに','🐊'],を:['えを かく','🎨'],ん:['ぱん','🍞']};
+const wordOf=c=>c==='ゆ'?name():WORD[c][0];
+const ROWS=['あいうえお','かきくけこ','さしすせそ','たちつてと','なにぬねの','はひふへほ','まみむめも','や ゆ よ','らりるれろ','わ を ん'];
+const KANA=[...ROWS.join('').replace(/ /g,'')],NUMS=['1','2','3','4','5','6','7','8','9','10'];
+const D1=['','いち','に','さん','よん','ご','ろく','なな','はち','きゅう'];
+const yomi=n=>n===100?'ひゃく':(n>=20?D1[Math.floor(n/10)]:'')+(n>=10?'じゅう':'')+D1[n%10];
+const kata=c=>String.fromCharCode(c.charCodeAt(0)+96);   // 「は」「へ」を助詞の読みにしないよう、声にはカタカナで渡す
+const isN=c=>/\d/.test(c);
+const sayOf=c=>isN(c)?yomi(+c):c==='を'?'ヲ。 えを かくの、ヲ':`${kata(c)}。 ${wordOf(c)}の、${kata(c)}`;
+
+/* ===== 音と声 ===== */
+let ac;
+const tone=(f,t=0,d=.18,ty='sine',g=.2)=>{if(!S.sound)return;try{ac??=new (window.AudioContext||webkitAudioContext)();if(ac.state==='suspended')ac.resume();const o=ac.createOscillator(),v=ac.createGain(),n=ac.currentTime+t;o.type=ty;o.frequency.value=f;v.gain.setValueAtTime(g,n);v.gain.exponentialRampToValueAtTime(.001,n+d);o.connect(v).connect(ac.destination);o.start(n);o.stop(n+d)}catch{}};
+const good=()=>[523,659,784,1047].forEach((f,i)=>tone(f,i*.09,.28,'triangle'));
+const soft=()=>{tone(300,0,.15);tone(250,.12,.2)};
+const speak=(t,end)=>{let called=false;const fin=()=>{if(!called){called=true;end?.()}};
+  if(!S.voice||!window.speechSynthesis){if(end)setTimeout(fin,900);return}
+  try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='ja-JP';u.rate=.85;u.pitch=1.25;const v=speechSynthesis.getVoices().find(v=>/^ja/i.test(v.lang));if(v)u.voice=v;if(end){u.onend=()=>setTimeout(fin,120);setTimeout(fin,2600)}speechSynthesis.speak(u)}catch{if(end)setTimeout(fin,900)}};
+
+/* ===== 進行 ===== */
+let gen=0,q='',up=null,view='home',streak=0,after=null,cur='';
+const stage=$('stage');
+const later=(f,ms)=>{const g=gen;setTimeout(()=>g===gen&&f(),ms)};
+const ask=(t,say)=>{$('ask').textContent=t;q=say||t};
+const kick=(e,c)=>{e.classList.remove('hop','no','in');void e.offsetWidth;e.classList.add(c)};
+const screen=(cls,html,back,v)=>{gen++;window.speechSynthesis?.cancel();$('home').hidden=true;$('play').hidden=false;stage.className=cls;stage.innerHTML=html;up=back;view=v};
+
+function home(){gen++;view='home';window.speechSynthesis?.cancel();$('yay').hidden=true;$('home').hidden=false;$('play').hidden=true;
+  $('cover').innerHTML=svg(`<g transform="translate(14 8) scale(.82)">${glyph('ゆ',10)}</g><g transform="translate(112 20) scale(.8)">${yuno()}</g>`+pencil(84,84,28,.62)+L('M8 98H192','#f2c9d3',2),'0 0 200 104');
+  $('menu').innerHTML=[
+   ['kana','ひらがなを かく','#ffe27a',svg(`<g transform="translate(-6 18) scale(.62)">${glyph('あ',10)}</g>`+pencil(66,80,32,.62))],
+   ['nums','すうじを かく','#9fd8ff',svg(`<g transform="translate(-4 18) scale(.62)">${glyph('3',10)}</g>`+pencil(66,80,32,.62))],
+   ['hund','100まで よむ','#b9e79a',svg(`<text x="50" y="66" text-anchor="middle" font-size="46" font-weight="900" fill="${K}">100</text>`+[0,1,2,3,4].map(i=>C(14+i*18,86,6,COL[i%4])).join(''))],
+   ['quiz','どれかな？','#d3c2ff',svg(`<g transform="translate(2 28) scale(.5)">${glyph('の',11,K)}</g><g transform="translate(50 28) scale(.5)">${glyph('5',11,K)}</g><text x="50" y="30" text-anchor="middle" font-size="32" font-weight="900" fill="#e0322b">？</text>`)],
+  ].map(([k,t,c,i])=>`<button class="m" data-g="${k}" style="background:${c}"><span>${i}</span><b>${t}</b></button>`).join('')}
+const OPEN={kana:()=>board(KANA),nums:()=>board(NUMS),hund,quiz:quizMenu};
+
+/* 文字の一覧。書いた回数だけ丸が付く（3つまで） */
+function board(set){const n=set===NUMS;
+  screen('',`<div id="board" class="${n?'n':''}">${(n?NUMS:[...ROWS.join('')]).map(c=>c===' '?'<span></span>':`<button data-c="${c}" class="${S.done[c]?'ok':''}" aria-label="${c}">${gsvg(c)}<i>${'<u></u>'.repeat(Math.min(3,S.done[c]||0))}</i></button>`).join('')}</div>`,home,n?'nums':'kana');
+  ask(n?'どの すうじを かく？':'どの もじを かく？');speak(q);
+  $('board').onclick=e=>{const b=e.target.closest('button');if(b)write(b.dataset.c,set)}}
+
+/* ===== 書き順のなぞり =====
+   線を約1.5ずつの点に分け、指が「次の点」に近づいたぶんだけ進める。
+   先の点は少しだけしか見ないので、逆向きや途中飛ばしでは進まない */
+const cache={},NS='http://www.w3.org/2000/svg';
+const points=c=>cache[c]??=STROKES[c][0].map(d=>{const p=document.createElementNS(NS,'path');p.setAttribute('d',d);const len=p.getTotalLength(),n=Math.max(4,Math.round(len/1.5));return{d,len,pt:Array.from({length:n+1},(_,i)=>{const q=p.getPointAtLength(len*i/n);return[q.x,q.y]})}});
+function write(c,set){cur=c;const st=points(c),nos=STROKES[c][1],lv=S.lv,tol=[0,13,11,16][lv],i0=set.indexOf(c);
+  const w=isN(c)?`<span>${yomi(+c)}</span><span class="cnt">${'<i></i>'.repeat(+c)}</span>`:c==='ゆ'?`<span class="face">${svg(yuno())}</span><span id="wd"></span>`:`<i class="emo">${WORD[c][1]}</i><span id="wd"></span>`;
+  screen('w',`<div id="word">${w}</div><div id="wr"><div id="pad"><svg viewBox="0 0 109 109"><path d="M54.5 5V104M5 54.5H104" stroke="#f2c9d3" stroke-width=".8" stroke-dasharray="3 3"/><g id="gd"></g><g id="dn"></g><g id="hi"></g></svg></div></div><div class="bar"><button id="prv">まえ</button><button id="demo">おてほん</button><button id="redo">もういちど</button><button id="nx">つぎ</button></div>`,()=>board(set),'w');
+  const wd=$('wd');if(wd)[...wordOf(c)].forEach(x=>{const e=document.createElement(x===c?'em':'span');e.textContent=x;wd.append(e)});
+  const pad=$('pad'),gd=$('gd'),dn=$('dn'),hi=$('hi');let k=0,at=0,on=null,ink=[],lastP=null,show=false,miss=0,fin=false,demoing=false;
+  const strokeEl=(i,w,col)=>`<path d="${st[i].d}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+  const guide=()=>{gd.innerHTML=lv===1?st.map((_,i)=>strokeEl(i,14,'#eadcd6')).join(''):lv===2?st.map((_,i)=>strokeEl(i,7,'#efe4de')).join(''):show?strokeEl(Math.min(k,st.length-1),7,'#f3dfe2'):'';
+    if(lv<3)gd.innerHTML+=nos.map(([x,y],i)=>i===k||i<k?'':`<text x="${x+2}" y="${y}" text-anchor="middle" font-size="7" font-weight="900" fill="#b08a95">${i+1}</text>`).join('')};
+  // いま書く画：点線の矢印と、番号つきの赤い丸
+  const hint=()=>{if(fin||demoing){hi.innerHTML='';return}const s=st[k],a=s.pt[at],m=s.pt[Math.min(s.pt.length-1,at+7)],e=s.pt.at(-1),z=s.pt.at(-5)||s.pt[0],g=Math.atan2(e[1]-z[1],e[0]-z[0])*180/Math.PI,see=lv<3||show;
+    hi.innerHTML=(see?`<path d="${s.d}" fill="none" stroke="#fff" stroke-width="1.6" stroke-dasharray="4 5" stroke-linecap="round" style="animation:march .6s linear infinite;stroke:${lv===1?'#c9929f':'#d9a9b4'}"/><path d="M-3.5 -4L3 0 -3.5 4" fill="none" stroke="#b5596d" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" transform="translate(${e[0]} ${e[1]}) rotate(${g})"/>`:'')
+     +(see||lv===3?`<circle cx="${a[0]}" cy="${a[1]}" r="7.5" fill="${COL[k%4]}" style="animation:beat 1s infinite"/><text x="${a[0]}" y="${a[1]}" dy=".36em" text-anchor="middle" font-size="9" font-weight="900" fill="#fff">${k+1}</text>`:'')};
+  const live=()=>{let e=$('lv');if(!e){e=document.createElementNS(NS,'path');e.id='lv';dn.append(e)}e.setAttribute('fill','none');e.setAttribute('stroke',COL[k%4]);e.setAttribute('stroke-width',lv===1?12:8);e.setAttribute('stroke-linecap','round');e.setAttribute('stroke-linejoin','round');
+    const a=lv===1?st[k].pt.slice(0,at+1):ink;e.setAttribute('d',a.length<2?'':'M'+a.map(p=>p[0].toFixed(1)+' '+p[1].toFixed(1)).join('L'))};
+  const reset=()=>{gen++;k=at=0;on=null;ink=[];fin=demoing=show=false;miss=0;dn.innerHTML='';$('nx').classList.remove('go');guide();hint()};
+  const P2=e=>{const r=pad.getBoundingClientRect();return[(e.clientX-r.x)/r.width*109,(e.clientY-r.y)/r.height*109]};
+  const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+  const step=p=>{const pt=st[k].pt;let b=-1,bd=tol;for(let j=at+1;j<=Math.min(pt.length-1,at+9);j++){const d=dist(p,pt[j]);if(d<=bd){bd=d;b=j}}if(b>at)at=b};
+  const endStroke=()=>{const e=$('lv');at=st[k].pt.length-1;if(lv===1)live();e.removeAttribute('id');on=null;ink=[];k++;at=0;show=false;miss=0;tone(523*2**(k*2/12),0,.22,'triangle');
+    if(k>=st.length)return complete();guide();hint()};
+  const complete=()=>{fin=true;guide();hint();S.done[c]=(S.done[c]||0)+1;save();streak++;good();kick(pad,'hop');$('nx').classList.add('go');
+    const n=S.done[c],t=isN(c)?`${yomi(+c)}、かけたね！`:`じょうず！ ${sayOf(c)}`;ask(n===3?'まるが 3つ そろったよ！':'じょうずに かけたね！',t);speak(t);
+    if(streak>=5){streak=0;later(()=>finish('5かい かけたよ！',()=>i0+1<set.length?write(set[i0+1],set):board(set)),2600)}};
+  pad.onpointerdown=e=>{if(demoing){reset();return}if(fin||on!==null)return;const p=P2(e),s=st[k].pt[at];
+    if(dist(p,s)>tol*1.5){miss++;tone(280,0,.1);if(miss===1||miss%3===0){speak(at?'つづきは まるの ところから':'まるの ところから かいてね')}if(lv===3)show=true;guide();hint();return}
+    on=e.pointerId;pad.setPointerCapture(on);lastP=p;ink=[p];hi.innerHTML=lv===3&&!show?'':hi.innerHTML;const c0=hi.querySelector('circle');if(c0){c0.remove();hi.querySelector('text')?.remove()}live()};
+  pad.onpointermove=e=>{if(on!==e.pointerId||fin)return;const p=P2(e),n=Math.max(1,Math.ceil(dist(p,lastP)/1.5));
+    for(let i=1;i<=n;i++)step([lastP[0]+(p[0]-lastP[0])*i/n,lastP[1]+(p[1]-lastP[1])*i/n]);lastP=p;ink.push(p);live();
+    // 1は終点に着いたら、2と3は指が終点のそばにある間は書かせて、離したときに次の画へ
+    if(lv===1&&at>=st[k].pt.length-2)endStroke()};
+  pad.onpointerup=pad.onpointercancel=e=>{if(on!==e.pointerId)return;on=null;const n=st[k].pt.length;
+    if(at>=n-1-Math.max(2,Math.round(n*(lv===1?.04:.08))))return endStroke();
+    if(lv===1){hint();return}
+    miss++;at=0;ink=[];live();soft();show=true;guide();hint();if(miss===1)speak('おしい！ さいごまで かいてみよう')};
+  // お手本：1画ずつ、えんぴつが動いて見せる
+  const demo=(then)=>{reset();demoing=true;hint();const me=gen;let i=0;
+    const one=()=>{if(me!==gen)return;if(i>=st.length){later(()=>{reset();then?.()},700);return}
+      const s=st[i],ms=Math.max(420,s.len*13),t0=performance.now(),e=document.createElementNS(NS,'path');for(const[a,b]of Object.entries({fill:'none',stroke:COL[i%4],'stroke-width':lv===1?12:8,'stroke-linecap':'round','stroke-linejoin':'round'}))e.setAttribute(a,b);dn.append(e);tone(440+i*60,0,.12,'triangle');
+      const f=n=>{if(me!==gen)return;const r=Math.min(1,(n-t0)/ms),j=Math.max(1,Math.round(r*(s.pt.length-1))),p=s.pt[j];e.setAttribute('d','M'+s.pt.slice(0,j+1).map(p=>p[0].toFixed(1)+' '+p[1].toFixed(1)).join('L'));hi.innerHTML=pencil(p[0],p[1],28,.42);r<1?requestAnimationFrame(f):(i++,setTimeout(one,260))};requestAnimationFrame(f)};one()};
+  $('prv').onclick=()=>write(set[(i0-1+set.length)%set.length],set);$('nx').onclick=()=>write(set[(i0+1)%set.length],set);
+  $('redo').onclick=()=>{reset();ask(lv===3?'おもいだして かいてみよう':'まるから なぞってね')};$('demo').onclick=()=>{ask('おてほんを みてね');demo(()=>ask(lv===3?'おもいだして かいてみよう':'まるから なぞってね'))};
+  guide();ask('おてほんを みてね',sayOf(c));speak(sayOf(c));demo(()=>ask(lv===3?'おもいだして かいてみよう':'まるから なぞってね',sayOf(c)))}
+
+/* ===== 100までの表 ===== */
+// 10の束（棒）と、ばらの1（丸）で大きさを見せる
+const tens=n=>{const t=Math.floor(n/10),o=n%10;return svg(Array.from({length:t},(_,i)=>B(4+i*13,6,10,48,4,COL[i%4])+Array.from({length:9},(_,j)=>`<path d="M${4+i*13} ${10.8+j*4.8}h10" stroke="#ffffff99" stroke-width="1"/>`).join('')).join('')+Array.from({length:o},(_,i)=>C(t*13+11+Math.floor(i/5)*13,11+(i%5)*10,4.4,'#e07a00')).join(''),`0 0 ${Math.max(60,t*13+(o?(o>5?28:16):0)+6)} 60`)};
+function hund(){let n=S.done.h||1,run=false;
+  screen('h',`<div id="num"><b></b><div><span></span></div></div><div id="hund">${Array.from({length:100},(_,i)=>`<button data-n="${i+1}">${i+1}</button>`).join('')}</div><div class="bar"><button id="cnt" class="go">いっしょに かぞえる</button></div>`,home,'hund');
+  const box=$('num'),tb=$('hund'),me=gen;
+  const pick=(x,say=true)=>{n=x;tb.querySelector('.on')?.classList.remove('on');tb.children[n-1].classList.add('on');box.firstChild.textContent=n;box.lastChild.innerHTML=`<span>${n>20&&n%10?yomi(n-n%10)+' '+yomi(n%10):yomi(n)}</span>${tens(n)}`;q=yomi(n);if(say){tone(392+n*3,0,.08,'triangle',.1)}};
+  const stop=()=>{run=false;$('cnt').textContent='いっしょに かぞえる'};
+  let on=null;const hit=e=>{const b=document.elementFromPoint(e.clientX,e.clientY)?.closest?.('#hund button');if(b&&+b.dataset.n!==n)pick(+b.dataset.n)};
+  tb.onpointerdown=e=>{stop();on=e.pointerId;const b=e.target.closest('button');if(b)pick(+b.dataset.n)};tb.onpointermove=e=>{if(on===e.pointerId)hit(e)};
+  tb.onpointerup=e=>{if(on===e.pointerId){on=null;S.done.h=n;save();speak(yomi(n))}};tb.onpointercancel=()=>{on=null};
+  tb.onclick=e=>{if(e.detail===0){const b=e.target.closest('button');if(b){stop();pick(+b.dataset.n);speak(yomi(n))}}};
+  $('cnt').onclick=()=>{if(run){window.speechSynthesis?.cancel();return stop()}run=true;$('cnt').textContent='とめる';if(n>=100)n=0;else if(n>1&&n%10===0){}else n--;
+    const go=()=>{if(me!==gen||!run)return;if(n>=100){stop();finish('100まで かぞえたよ！',hund);return}pick(n+1,false);speak(yomi(n),go)};go()};
+  pick(n,false);ask('すうじを さわってね','すうじを さわってね');speak(q);q=yomi(n)}
+
+/* ===== クイズ：聞こえた文字・数字を4つから選ぶ ===== */
+function quizMenu(){screen('',`<div class="two"><button id="qk" style="background:#ffe27a">${svg(glyph('あ',10),'0 0 109 109')}ひらがな</button><button id="qn" style="background:#9fd8ff">${svg(`<text x="50" y="68" text-anchor="middle" font-size="60" font-weight="900" fill="${K}">25</text>`)}すうじ</button></div>`,home,'quiz');
+  ask('どっちで あそぶ？');speak(q);$('qk').onclick=()=>quiz(false);$('qn').onclick=()=>quiz(true)}
+const LOOK=['はほまけ','ぬめあお','ねれわ','るろ','きさち','さちら','いりこ','くへ','たなに','こにた','しつ','すむ','うつらろ','もしま','そてろ','よまほ','ゆやめ','えんそ','ふみや','ひしの','とをて','かやせ','せさか'];
+function quiz(num){let r=0,ans,busy=false,last;
+  screen('',`<div id="stars"></div><div id="q"></div>${num?`<div id="rng">${[10,20,50,100].map(m=>`<button data-m="${m}" aria-pressed="${S.max===m}">${m}まで</button>`).join('')}</div>`:''}`,quizMenu,'quiz');
+  const stars=()=>$('stars').innerHTML=Array.from({length:5},(_,i)=>`<i>${svg(P(STAR,i<r?'#ffd23e':'#ffffff80'))}</i>`).join('');
+  const say=()=>num?`${yomi(ans)}は どれ？`:`${kata(ans)}は どれ？`;
+  const go=()=>{busy=false;stars();let o;
+    if(num){do ans=1+R(S.max);while(ans===last);const sw=ans>10&&ans<100?(ans%10)*10+Math.floor(ans/10):0,c=[sw,ans+1,ans-1,ans+10,ans-10,ans+2,ans-2].filter(x=>x>0&&x<=S.max&&x!==ans);o=[...new Set([ans,...(c[0]===sw&&sw?[sw]:[]),...mix(c)])].slice(0,4);while(o.length<4){const x=1+R(S.max);if(!o.includes(x))o.push(x)}}
+    else{do ans=KANA[R(46)];while(ans===last);o=[...new Set([ans,...mix(LOOK.filter(g=>g.includes(ans)).join('')).filter(x=>x!==ans).slice(0,2),...mix(KANA)])].slice(0,4)}
+    last=ans;$('q').innerHTML=mix(o).map(x=>`<button data-x="${x}" aria-label="${x}">${num?x:gsvg(x,10)}</button>`).join('');ask('きこえたのは どれ？',say());speak(say());
+    if(!S.voice)$('ask').textContent=num?`${yomi(ans)}は どれ？`:`${wordOf(ans)}の もじは どれ？`;
+    $('q').querySelectorAll('button').forEach(b=>b.onclick=()=>{if(busy)return;const x=b.dataset.x;if(x!==String(ans)){soft();kick(b,'no');speak(num?`それは ${yomi(+x)}。 ${say()}`:`それは ${kata(x)}。 ${say()}`);return}
+      busy=true;r++;stars();good();kick(b,'hop');speak(num?`せいかい！ ${yomi(ans)}`:`せいかい！ ${sayOf(ans)}`);later(()=>{if(r<5)return go();S.quiz++;save();finish('5もん せいかい！',()=>quiz(num))},num?1900:2800)})};
+  if(num)$('rng').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.max=+b.dataset.m;save();$('rng').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));gen++;r=0;go()};
+  go()}
+
+function finish(t,then){gen++;after=then;const y=$('yay'),b=y.querySelector('.big'),ph=hasPic();y.hidden=false;b.innerHTML=svg(yuno());kick(b,'in');y.querySelector('p').textContent=t;
+  $('conf').innerHTML=Array.from({length:10},(_,i)=>`<i class="conf" style="left:${R(100)}%;background:${['#e0322b','#1c6fd6','#23924a','#fff','#ff7da0'][i%5]};animation-delay:-${R(30)/10}s"></i>`).join('')
+   +mix([0,1,2,3,4,5,6,7,8,9]).map((s,i)=>{const w=56+R(4)*11;return `<div class="kao" style="--r:${(i%2?-1:1)*(i%3?720:1080)}deg;width:${w}px;height:${w}px;left:calc(${(i%5)*20+R(5)}% - 10px);animation-delay:-${s/2}s">${ph?`<img alt="" src="${S.pic}">`:svg(girl())}</div>`}).join('');
+  [523,659,784,1047,784,1047].forEach((f,i)=>tone(f,i*.13,.4,'triangle',.18));speak(`やったね！ ${t}`)}
+$('next').onclick=()=>{$('yay').hidden=true;$('conf').innerHTML='';(after||home)()};
+
+/* ===== 画面と設定 ===== */
+$('menu').onclick=e=>{const b=e.target.closest('.m');if(b){tone(523,0,.15,'triangle');OPEN[b.dataset.g]()}};
+$('back').innerHTML=svg(L('M66 14L26 50 66 86','#e0322b',16));
+$('say').innerHTML=svg(P('M8 36H28L52 14V86L28 64H8Z','#1c6fd6')+L('M66 34Q76 50 66 66M80 22Q98 50 80 78','#1c6fd6',8));
+$('back').onclick=()=>{tone(392,0,.15);(up||home)()};$('say').onclick=()=>speak(q);
+
+const longPress=(b,f)=>{let t;const on=()=>{clearTimeout(t);b.classList.add('held');t=setTimeout(()=>{off();f()},1500)},off=()=>{clearTimeout(t);b.classList.remove('held')};
+  b.onpointerdown=on;b.onpointerup=b.onpointerleave=b.onpointercancel=off;b.onkeydown=e=>{if(e.key==='Enter'&&!e.repeat)on()};b.onkeyup=b.onblur=off};
+longPress($('hold'),()=>{$('lv'+S.lv).checked=true;$('voice').checked=S.voice;$('sound').checked=S.sound;rec();photoUI();$('set').showModal()});
+
+/* 写真：選ぶ → 指で位置、つまみで大きさ → 240pxの正方形にしてこの端末にだけ保存 */
+let im=null,ox=0,oy=0,grab=null;const cx=$('crop').getContext('2d'),NOTE='写真はこの端末の中だけに保存され、外には送られません。';
+function photoUI(){const on=hasPic();im=grab=null;$('file').value='';$('zoomrow').hidden=true;$('crop').hidden=$('unpic').hidden=!on;$('nick').value=S.nick;$('phmsg').textContent='表紙、「ゆ」の練習、クリアの演出に出ます。'+NOTE;
+  if(on){const i=new Image();i.onload=()=>{if(!im)cx.drawImage(i,0,0,240,240)};i.src=S.pic}}
+const crop=()=>{const k=240/Math.min(im.naturalWidth,im.naturalHeight)*$('zoom').value,w=im.naturalWidth*k,h=im.naturalHeight*k,mx=(w-240)/2,my=(h-240)/2;
+  ox=Math.max(-mx,Math.min(mx,ox));oy=Math.max(-my,Math.min(my,oy));cx.fillStyle='#fff';cx.fillRect(0,0,240,240);cx.drawImage(im,ox-mx,oy-my,w,h)};
+const keep=()=>{S.pic=$('crop').toDataURL('image/jpeg',.85);save()};
+$('file').onchange=e=>{const f=e.target.files[0];if(!f)return;const i=new Image(),u=URL.createObjectURL(f);
+  i.onload=()=>{im=i;ox=oy=0;$('zoom').value=1;$('zoom').dataset.l=1;$('crop').hidden=$('zoomrow').hidden=$('unpic').hidden=false;crop();keep();$('phmsg').textContent='写真を指で動かして、顔を丸の中に合わせてください。'+NOTE};
+  i.onerror=()=>{URL.revokeObjectURL(u);$('phmsg').textContent='この写真は開けませんでした。別の写真か、スクリーンショットで試してください。'};i.src=u};
+$('zoom').oninput=()=>{if(im){const z=+$('zoom').value,l=$('zoom').dataset.l||1;ox*=z/l;oy*=z/l;$('zoom').dataset.l=z;crop()}};$('zoom').onchange=()=>im&&keep();
+$('crop').onpointerdown=e=>{if(im){grab=[e.clientX,e.clientY];$('crop').setPointerCapture(e.pointerId)}};
+$('crop').onpointermove=e=>{if(!grab)return;const k=240/126;ox+=(e.clientX-grab[0])*k;oy+=(e.clientY-grab[1])*k;grab=[e.clientX,e.clientY];crop()};
+$('crop').onpointerup=$('crop').onpointercancel=()=>{if(grab){grab=null;keep()}};
+$('nick').oninput=()=>{S.nick=$('nick').value.trim();save()};
+$('unpic').onclick=()=>{S.pic='';save();photoUI();$('phmsg').textContent='写真を消しました。元の絵に戻ります。'};
+
+function rec(){const c=l=>l.filter(x=>S.done[x]).length,t=[...KANA,...NUMS].reduce((a,x)=>a+(S.done[x]||0),0),no=KANA.filter(x=>!S.done[x]);
+  $('rec').textContent=`ひらがな ${c(KANA)}/46文字　すうじ ${c(NUMS)}/10　書いた回数 ${t}回　クイズ ${S.quiz}回クリア`+(no.length&&no.length<46?`　まだの文字：${no.join(' ')}`:'');
+  $('log').innerHTML=CHANGELOG.map(c=>`<li>v${c.v}（${c.date}）${c.note}</li>`).join('');
+  $('hist').textContent='この端末での更新記録：'+S.ver.map(v=>`${v.at} v${v.v}`).join('、');$('reset').textContent='記録を消す'}
+$('set').onchange=e=>{const t=e.target;if(t.name==='lv')S.lv=+t.value;else if(t.type==='checkbox')S[t.id]=t.checked;save()};
+$('close').onclick=()=>$('set').close();$('set').onclose=home;
+$('reset').onclick=()=>{const b=$('reset');if(b.dataset.ok){delete b.dataset.ok;S.done={};S.quiz=0;streak=0;save();rec();b.textContent='消しました'}else{b.dataset.ok=1;b.textContent='もう一度押すと消えます';setTimeout(()=>{if(b.dataset.ok){delete b.dataset.ok;b.textContent='記録を消す'}},4000)}};
+document.oncontextmenu=e=>e.preventDefault();
+
+const hot=undefined,boot=d=>{const c=d?.view==='w'&&STROKES[d.cur]?d.cur:'';c?write(c,isN(c)?NUMS:KANA):OPEN[d?.view]?OPEN[d.view]():home()};
+hot?.snapshot?.(()=>({view,cur}));
+hot?.ready?hot.ready(boot):boot(hot?.data);
+}
+</script>
+<style>
+#gomenu{flex:none;width:48px;height:48px;border-radius:16px;background:#ffd23e;padding:9px;box-shadow:0 4px 0 #00000030;order:-1}
+#gomenu:active{transform:translateY(3px);box-shadow:none}
+header h1{font-size:clamp(19px,5.4cqmin,42px)!important;flex:1;text-align:left}
+#bye .gm2,#lock .gm2{position:absolute;left:12px;top:12px;width:48px;height:48px;border-radius:16px;background:#ffd23e;padding:9px;box-shadow:0 4px 0 #00000030}
+#house~#gomenu,#home>#gomenu{position:absolute;left:12px;top:12px;z-index:2}
+</style>
+<script>
+{const b=document.createElement('button');b.id='gomenu';b.setAttribute('aria-label','アプリを えらぶ メニューに もどる');
+b.innerHTML='<svg viewBox="0 0 30 30" aria-hidden="true"><rect x="1" y="1" width="12" height="12" rx="3.5" fill="#1c9fd0"/><rect x="17" y="1" width="12" height="12" rx="3.5" fill="#e8553f"/><rect x="1" y="17" width="12" height="12" rx="3.5" fill="#e0447a"/><rect x="17" y="17" width="12" height="12" rx="3.5" fill="#fff"/></svg>';
+b.onclick=()=>{if(parent!==self)parent.postMessage('yuno-menu','*');else location.href='./'};
+const h=document.getElementById('home');(h.querySelector('header')||h).append(b);
+// 「おしまい」「がっこう」の画面からもメニューへ戻れるようにする
+['bye','lock'].forEach(i=>{const o=document.getElementById(i);if(o){const c=b.cloneNode(true);c.id='';c.className='gm2';c.onclick=b.onclick;o.append(c)}})}
+</script>
+<script>document.addEventListener('gesturestart',e=>e.preventDefault())</script>
+</body>
+</html>
