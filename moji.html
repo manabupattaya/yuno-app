@@ -147,7 +147,7 @@ input[type=range]{flex:1;width:auto;height:44px}
   <h2 id="st">おうちの方へ</h2>
   <fieldset><legend>書くときの むずかしさ</legend><label><input type="radio" name="lv" id="lv1" value="1">1. 太い線をなぞる</label><label><input type="radio" name="lv" id="lv2" value="2">2. うすいお手本に書く</label><label><input type="radio" name="lv" id="lv3" value="3">3. お手本なしで書く</label><p class="note">1は途中で指を離しても続きから書けます。2と3は1画ずつ書ききる練習です。</p></fieldset>
   <fieldset><legend>音</legend><label><input type="checkbox" id="voice">読み上げ</label><label><input type="checkbox" id="sound">効果音</label></fieldset>
-  <fieldset><legend>こえで こたえる</legend><label><input type="checkbox" id="mic">マイクで聞き取る</label><p class="note">聞き取りには携帯の音声認識を使うため、話した声が Apple や Google などに送られることがあります。このアプリは録音も保存もしません。切っても、声に出して自分で丸をつける遊び方ができます。</p></fieldset>
+  <fieldset><legend>こえで こたえる</legend><label><input type="checkbox" id="mic">マイクで聞き取る</label><p class="note">聞き取りには携帯の音声認識を使うため、話した声が Apple や Google などに送られることがあります。このアプリは録音しません。「いえたよ」を押したときに聞こえた言葉だけを、次から正解にするためこの端末に覚えます。切っても、声に出して自分で丸をつける遊び方ができます。</p></fieldset>
   <fieldset id="photo"><legend>顔写真</legend>
     <canvas id="crop" width="240" height="240" hidden aria-label="写真の切り抜き"></canvas>
     <label id="zoomrow" hidden>大きさ<input type="range" id="zoom" min="1" max="4" step="0.02" value="1"></label>
@@ -165,6 +165,7 @@ input[type=range]{flex:1;width:auto;height:44px}
 {
 /* ===== バージョン管理：新しい版を先頭に追加する ===== */
 const CHANGELOG=[
+  {v:'1.2.0',date:'2027-01-01',note:'声の聞き取りを改善。言い直しても聞き続ける、小さい子の発音や似た言葉も正解にする、「いえたよ」で その子の言い方を覚える'},
   {v:'1.1.0',date:'2027-01-01',note:'「こえで こたえる」を追加。出た数字を声で読むと、聞き取って正解を判定する。マイクを使わない遊び方もある'},
   {v:'1.0.0',date:'2026-12-30',note:'初版。ひらがな46文字と1〜10の書き順、100までの読み方、クイズ'},
 ];
@@ -179,7 +180,7 @@ const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth
 
 /* ===== 保存（この端末のブラウザ内だけ） ===== */
 const KEY='yuno-moji';
-let S={lv:1,voice:true,sound:true,done:{},quiz:0,koe:0,mic:null,max:10,pic:'',nick:'',ver:[]},had=false;
+let S={lv:1,voice:true,sound:true,done:{},quiz:0,koe:0,mic:null,say:{},max:10,pic:'',nick:'',ver:[]},had=false;
 const load=k=>{try{return JSON.parse(localStorage.getItem(k)||'null')}catch{return null}};
 {const o=load(KEY);if(o){S={...S,...o};had=true}}
 // 同じ場所に置いたほかの「ゆの」アプリに写真があれば、最初の1回だけ引き継ぐ
@@ -342,14 +343,24 @@ const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 // 認識結果のゆれ（同じ音の漢字、数字、カタカナ）をひらがなの読みにそろえる
 const ALT=[['位置','いち'],['市','いち'],['二重','にじゅう'],['何重','なんじゅう'],['呼ん','よん'],['読ん','よん'],['奈々','なな'],['菜々','なな'],['七','なな'],['録','ろく'],['鉢','はち'],['蜂','はち'],['語','ご'],['碁','ご'],['後','ご'],['死','し'],['詩','し'],['山','さん'],['荷','に'],['級','きゅう'],['急','きゅう'],['球','きゅう'],['旧','きゅう'],['銃','じゅう'],['重','じゅう'],['中','じゅう'],['ロック','ろく'],['Q','きゅう'],['一','いち'],['二','に'],['三','さん'],['四','よん'],['五','ご'],['六','ろく'],['八','はち'],['九','きゅう'],['十','じゅう'],['百','ひゃく']];
 const norm=t=>{t=t.normalize('NFKC').toUpperCase().replace(/\d+/g,d=>+d>0&&+d<=100?yomi(+d):'×').replace(/[\s、。,.!?！？・「」]/g,'');for(const[a,b]of ALT)t=t.split(a).join(b);
-  return t.replace(/[ァ-ヶ]/g,c=>String.fromCharCode(c.charCodeAt(0)-96)).replace(/^(えっと|えーと|えと|うーん|んー|これは|こたえは)+/,'').replace(/(.)(ですか|です|だよ|だね|だ|かな|ばん|ね)$/,'$1').replace(/[ーっ]/g,'').replace(/じゅ(?!う)/g,'じゅう').replace(/きゅ(?!う)/g,'きゅう')};
+  return t.replace(/[ァ-ヶ]/g,c=>String.fromCharCode(c.charCodeAt(0)-96)).replace(/^(えっと|えーと|えと|うーん|んー|これは|こたえは)+/,'').replace(/(.)(ですか|です|だよ|だね|だ|かな|ばん|ね|[時個番回位円人本枚])$/,'$1').replace(/[ーっ]/g,'').replace(/じゅ(?!う)/g,'じゅう').replace(/きゅ(?!う)/g,'きゅう')};
 const U=[[''],['いち'],['に'],['さん','たん','ちゃん'],['よん','し','よ'],['ご'],['ろく'],['なな','しち'],['はち'],['きゅう','く']];
 const reads=n=>n===100?['ひゃく']:[...(n>=10?(n>=20?U[Math.floor(n/10)]:['']).map(a=>a+'じゅう'):[''])].flatMap(a=>U[n%10].map(b=>a+b)).concat(n===10?['とお']:[]);
 const WHO={};for(let n=100;n;n--)for(const x of reads(n))WHO[x]=n;
-// 候補の中に正解があれば正解。なければ、最初に数字として読めたもの（0=わからない）
-const hear=(alts,ans)=>{const a=alts.map(norm),ok=reads(ans);if(ans===4&&alts.some(t=>t.trim()==='市'))return 4;if(a.some(t=>ok.some(x=>t===x||t===x+x||t===x+x+x)))return ans;for(const t of a)if(WHO[t])return WHO[t];return 0};
+// 小さい子の発音や、短い言葉で起きやすい聞き違い。出ている数字が分かっているので、その数字に近ければ正解にする
+const NEAR=[[],['いし','いちに','えいち','H','うち','いき','ひとつ','いちつ','一致','1'],['にい','ニー','ね','二位','ふたつ','煮','NI','ニ'],['たん','ちゃん','しゃん','あん','さ','みつ','3','サンタ'],['よ','よお','よむ','おん','よんよ','よつ','ヨンサマ','用','4'],['こ','GO','ゴー','号','ごお','ごう','いつつ','子','うご','5'],['よく','おく','どく','ろ','むつ','欲','奥','毒','ROCK','ろうく'],['なあな','な','ばなな','はな','ななつ','花','質','バナナ','ひち'],['あち','ぱち','わち','はし','やつ','HATCH','かち','ハッチ','橋'],['ちゅう','きゅ','ここのつ','Q','救急','CUE','くう'],['ちゅう','じゆう','じゅ','とお','とう','自由','ジュース','じゅうす','獣','遠']];
+const WU=[[''],['いち','いし'],['に'],['さん','たん','ちゃん','しゃん'],['よん','し','よ'],['ご','こ'],['ろく','よく','おく','どく'],['なな','しち','ひち'],['はち','あち','ぱち'],['きゅう','ちゅう','く']];
+const wide=n=>n===100?['ひゃく','しゃく','やく']:[...(n>=10?(n>=20?WU[Math.floor(n/10)]:['']).flatMap(a=>[a+'じゅう',a+'ちゅう',a+'じゆう']):[''])].flatMap(a=>WU[n%10].map(b=>a+b));
+const raw=t=>t.normalize('NFKC').toUpperCase().replace(/[\s、。,.!?！？・「」ーっッ]/g,'');
+const gap=(a,b)=>{let d=Array.from({length:b.length+1},(_,i)=>i);for(let i=1;i<=a.length;i++){const e=[i];for(let j=1;j<=b.length;j++)e[j]=Math.min(d[j]+1,e[j-1]+1,d[j-1]+(a[i-1]!==b[j-1]));d=e}return d[b.length]};
+// t が n を言ったものと考えてよいか
+const fits=(t,n)=>{const k=norm(t),w=raw(t);if(!k)return false;if(reads(n).some(x=>k===x||k===x+x||k===x+x+x)||(n===4&&w==='市')||(n<10&&S.max<=10&&/^(\d)\1+$/.test(w)&&+w[0]===n))return true;
+  if((S.say[n]||[]).includes(k))return true;if(WHO[k]&&WHO[k]!==n&&!wide(n).includes(k))return false;
+  return wide(n).includes(k)||(n<=10&&NEAR[n].some(x=>w===raw(x)||k===norm(x)))||(k.length>=4&&!WHO[k]&&wide(n).some(x=>x.length>=4&&gap(k,x)<=1))};
+// 聞こえた言葉の一覧から：正解ならその数字、別の数字にはっきり聞こえたらその数字、どちらでもなければ0
+const hear=(alts,n)=>{if(alts.some(t=>fits(t,n)))return n;for(const t of alts){const w=WHO[norm(t)];if(w&&w<=S.max)return w}return 0};
 function koe(){if(SR&&S.mic===null)return gate();
-  let r=0,ans,last,busy=false,miss=0,quiet=0,use=!!(SR&&S.mic),why='';
+  let r=0,ans,last,busy=false,miss=0,quiet=0,tries=0,heard=[],use=!!(SR&&S.mic),why='';
   screen('k',`<div id="stars"></div><div id="kc"><b></b><p></p></div><div id="ka"></div><p id="kn"></p><div id="rng">${[10,20,50,100].map(m=>`<button data-m="${m}" aria-pressed="${S.max===m}">${m}まで</button>`).join('')}</div>`,home,'koe');
   const ka=$('ka'),hint=$('kc').lastChild,stars=()=>$('stars').innerHTML=Array.from({length:5},(_,i)=>`<i>${svg(P(STAR,i<r?'#ffd23e':'#ffffff80'))}</i>`).join('');
   const Q='なんて よむ？ こえで こたえてね';
@@ -357,28 +368,42 @@ function koe(){if(SR&&S.mic===null)return gate();
   const right=()=>{if(busy)return;busy=true;deaf();r++;stars();ka.innerHTML='';hint.textContent=yomi(ans);ask('せいかい！',Q);good();kick($('kc'),'hop');speak(`せいかい！ ${yomi(ans)}`);later(()=>{if(r<5)return go();S.koe++;save();finish('5もん こえで いえたよ！',koe)},2100)};
   const tell=()=>{hint.textContent=yomi(ans);ask('いっしょに いってみよう');speak(yomi(ans))};
   const ready=()=>{ka.innerHTML='';$('kn').textContent=why;
-    if(use){btn('mic',MIC('#fff')+'<span>おして はなす</span>',listen);if(miss)btn('yes','いえたよ',right)}
+    if(use){btn('mic',MIC('#fff')+'<span>おして はなす</span>',listen);if(tries)btn('yes','いえたよ',()=>{learn();right()})}
     else if(!hint.textContent)btn('mic','<span>こたえを きく</span>',()=>{tell();ready()});
     else{btn('','もういちど',tell);btn('yes','いえたよ！',right)}};
+  // 「いえたよ」が押されたら、そのとき聞こえていた言葉を、この数字の言い方として覚える（別の数字の読みは覚えない）
+  const learn=()=>{const l=S.say[ans]??=[];for(const t of heard){const k=norm(t);if(k&&k.length<=10&&!WHO[k]&&!l.includes(k))l.push(k)}S.say[ans]=l.slice(-12);save()};
   const manual=t=>{use=false;why=t;ask('こえに だして よんでみよう',Q);ready()};
-  const wrong=n=>{miss++;soft();kick($('kc'),'no');if(miss>=2)hint.textContent=yomi(ans);ready();const t=(n?`${yomi(n)}、 って きこえたよ。 `:'')+(miss>=2?`${yomi(ans)}、 って いってみよう`:'もういちど いってみて');ask(miss>=2?'いっしょに いってみよう':n?`「${n}」って きこえたよ`:'もういちど いってみて',Q);speak(t)};
-  const silent=()=>{quiet++;if(quiet>=3)return manual('声を聞き取れないため、自分で丸をつける遊び方に変えました。');ask('きこえなかったよ。 もういちど',Q);ready()};
-  // 押した瞬間に始める（iPhoneは、押した操作の中でないと始められない）。読み上げと効果音は先に止める
+  const show=()=>{$('kn').textContent=heard.length?`きこえた ことば：${heard.slice(-3).join('、')}`:''};
+  const wrong=n=>{miss++;tries++;quiet=0;soft();kick($('kc'),'no');if(miss>=2)hint.textContent=yomi(ans);ready();show();ask(miss>=2?'いっしょに いってみよう':`「${n}」って きこえたよ`,Q);speak(`${yomi(n)}、 って きこえたよ。 `+(miss>=2?`${yomi(ans)}、 って いってみよう`:'もういちど いってみて'))};
+  // はっきりしないときは、間違いにしない
+  const vague=()=>{tries++;quiet=0;if(tries>=2)hint.textContent=yomi(ans);ready();show();ask(tries>=2?'おおきな こえで いっしょに':'もういちど おおきな こえで',Q);speak(tries>=2?`${yomi(ans)}、 って いってみよう`:'もういちど、 おおきな こえで いってみて')};
+  const silent=()=>{quiet++;tries++;if(quiet>=3)return manual('声が届かないため、自分で丸をつける遊び方に変えました。');ask('きこえなかったよ。 もういちど',Q);ready()};
+  // 押した瞬間に始める（iPhoneは、押した操作の中でないと始められない）。読み上げと効果音は先に止める。
+  // 1回の押しで最大12秒聞き続け、途中で言い直しても、正解が聞こえた時点で丸にする
   function listen(){if(ear){deaf();return ready()}if(busy)return;window.speechSynthesis?.cancel();try{ac?.suspend()}catch{}
-    const me=gen,rec=new SR();let got=[],t1,done=false;rec.lang='ja-JP';rec.interimResults=true;rec.maxAlternatives=5;rec.continuous=false;
+    const me=gen,t0=Date.now();let done=false,t1,again=0,rec,past=[];heard=[];
     const end=f=>{if(done)return;done=true;clearTimeout(t1);clearTimeout(t2);if(ear===rec)deaf();else return;if(me!==gen)return;try{ac?.resume()}catch{}later(f,150)};
-    const judge=()=>{const n=hear(got,ans);end(()=>{quiet=0;n===ans?right():wrong(n)})};
-    const t2=setTimeout(()=>end(()=>got.length?judge():silent()),9000);
-    rec.onresult=e=>{const x=e.results[e.results.length-1];got=Array.from(x,a=>a.transcript);if(e.results.length>1)got.push(Array.from(e.results,y=>y[0].transcript).join(''));clearTimeout(t1);x.isFinal?judge():t1=setTimeout(judge,900)};
-    rec.onerror=e=>{if(e.error==='aborted')return;if(e.error==='no-speech')return end(silent);end(()=>manual(e.error==='network'?'インターネットにつながらないため、自分で丸をつける遊び方に変えました。':'ここではマイクでの聞き取りが使えないため、自分で丸をつける遊び方に変えました。'))};
-    rec.onend=()=>got.length?judge():end(silent);
-    ear=rec;try{rec.start()}catch{return end(()=>manual('ここではマイクでの聞き取りが使えないため、自分で丸をつける遊び方に変えました。'))}
-    ka.innerHTML='';btn('mic on',MIC('#fff')+'<span>きいているよ</span>',listen);ask('すうじを よんでね',Q)}
-  function go(){busy=false;miss=0;stars();do ans=1+R(S.max);while(ans===last);last=ans;$('kc').firstChild.textContent=ans;hint.textContent='';ask(use?'なんて よむ？':'こえに だして よんでみよう',Q);ready();if(!r)speak(Q)}
+    const judge=()=>{const n=hear(heard,ans);end(()=>n===ans?right():n?wrong(n):heard.length?vague():silent())};
+    const t2=setTimeout(judge,12000);
+    const open=()=>{rec=new SR();const my=rec;let now=[];rec.lang='ja-JP';rec.interimResults=true;rec.maxAlternatives=10;try{rec.continuous=true}catch{}
+      const live=()=>{if(done||ear!==my)return;ka.querySelector('span').textContent='きいているよ';ka.firstChild.classList.add('on');ask('いま！ よんでみて',Q)};
+      rec.onaudiostart=rec.onstart=live;
+      rec.onresult=e=>{if(done||ear!==my)return;const rs=Array.from(e.results),fin=rs.at(-1).isFinal;now=rs.flatMap(x=>Array.from(x,a=>a.transcript));if(rs.length>1)now.push(rs.map(x=>x[0].transcript).join(''));
+        heard=[...new Set([...past,...now].map(t=>t.trim()).filter(Boolean))];if(!heard.length)return;clearTimeout(t1);const n=hear(heard,ans);
+        // 正解：確定ならすぐ、途中なら少し待つ（「に」が「にじゅう」の途中かもしれない）。それ以外は言い直しを待つ
+        t1=setTimeout(judge,n===ans?(fin?0:600):fin?(n?1500:3000):3500)};
+      rec.onerror=e=>{if(done||ear!==my||e.error==='aborted'||e.error==='no-speech')return;end(()=>manual(e.error==='network'?'インターネットにつながらないため、自分で丸をつける遊び方に変えました。':'ここではマイクでの聞き取りが使えないため、自分で丸をつける遊び方に変えました。'))};
+      // 携帯が先に聞くのをやめたら、まだ正解が出ていないうちは、2回まで続けて聞き直す
+      rec.onend=()=>{if(done||ear!==my)return;past=heard;if(hear(heard,ans)!==ans&&again<2&&Date.now()-t0<8000){again++;clearTimeout(t1);try{open();return}catch{ear=rec}}judge()};
+      ear=rec;rec.start()};
+    ka.innerHTML='';btn('mic',MIC('#fff')+'<span>ちょっと まってね</span>',listen);$('kn').textContent='';
+    try{open()}catch{return end(()=>manual('ここではマイクでの聞き取りが使えないため、自分で丸をつける遊び方に変えました。'))}}
+  function go(){busy=false;miss=tries=quiet=0;heard=[];stars();do ans=1+R(S.max);while(ans===last);last=ans;$('kc').firstChild.textContent=ans;hint.textContent='';ask(use?'なんて よむ？':'こえに だして よんでみよう',Q);ready();if(!r)speak(Q)}
   $('rng').onclick=e=>{const b=e.target.closest('button');if(!b)return;deaf();S.max=+b.dataset.m;save();$('rng').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));gen++;r=0;go()};
   if(!use&&!SR)why='この端末では聞き取りが使えないため、自分で丸をつけて遊びます。';go()}
 // はじめての1回だけ：声が外に送られることがあるので、おうちの方に決めてもらう
-function gate(){screen('',`<div class="gate"><h2>おうちの方へ</h2><p>数字を見て、声で答える遊びです。聞き取りには携帯の音声認識を使います。</p><p>話した声は、文字にするために Apple や Google などに送られることがあります。このアプリは録音も保存もしません。</p><p>このあと、携帯が「マイク」と「音声認識」の許可を聞いてきます。</p><button class="y">マイクを つかう<br>（ながおし）</button><button class="n">マイクを つかわずに あそぶ</button></div>`,home,'koe');ask('おうちの ひとと みてね');
+function gate(){screen('',`<div class="gate"><h2>おうちの方へ</h2><p>数字を見て、声で答える遊びです。聞き取りには携帯の音声認識を使います。</p><p>話した声は、文字にするために Apple や Google などに送られることがあります。このアプリは録音しません。</p><p>このあと、携帯が「マイク」と「音声認識」の許可を聞いてきます。</p><button class="y">マイクを つかう<br>（ながおし）</button><button class="n">マイクを つかわずに あそぶ</button></div>`,home,'koe');ask('おうちの ひとと みてね');
   longPress(stage.querySelector('.y'),()=>{S.mic=true;save();koe()});stage.querySelector('.n').onclick=()=>{S.mic=false;save();koe()}}
 
 function finish(t,then){gen++;after=then;const y=$('yay'),b=y.querySelector('.big'),ph=hasPic();y.hidden=false;b.innerHTML=svg(yuno());kick(b,'in');y.querySelector('p').textContent=t;
@@ -420,7 +445,7 @@ function rec(){const c=l=>l.filter(x=>S.done[x]).length,t=[...KANA,...NUMS].redu
   $('hist').textContent='この端末での更新記録：'+S.ver.map(v=>`${v.at} v${v.v}`).join('、');$('reset').textContent='記録を消す'}
 $('set').onchange=e=>{const t=e.target;if(t.name==='lv')S.lv=+t.value;else if(t.type==='checkbox')S[t.id]=t.checked;save()};
 $('close').onclick=()=>$('set').close();$('set').onclose=home;
-$('reset').onclick=()=>{const b=$('reset');if(b.dataset.ok){delete b.dataset.ok;S.done={};S.quiz=S.koe=0;streak=0;save();rec();b.textContent='消しました'}else{b.dataset.ok=1;b.textContent='もう一度押すと消えます';setTimeout(()=>{if(b.dataset.ok){delete b.dataset.ok;b.textContent='記録を消す'}},4000)}};
+$('reset').onclick=()=>{const b=$('reset');if(b.dataset.ok){delete b.dataset.ok;S.done={};S.quiz=S.koe=0;S.say={};streak=0;save();rec();b.textContent='消しました'}else{b.dataset.ok=1;b.textContent='もう一度押すと消えます';setTimeout(()=>{if(b.dataset.ok){delete b.dataset.ok;b.textContent='記録を消す'}},4000)}};
 document.oncontextmenu=e=>e.preventDefault();
 
 const hot=undefined,boot=d=>{const c=d?.view==='w'&&STROKES[d.cur]?d.cur:'';c?write(c,isN(c)?NUMS:KANA):OPEN[d?.view]?OPEN[d.view]():home()};
