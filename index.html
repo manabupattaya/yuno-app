@@ -104,6 +104,7 @@ dialog::backdrop{background:#0008}dialog h2{margin:0 0 8px;font-size:24px}dialog
 {
 /* ===== バージョン管理：新しい版を先頭に追加する ===== */
 const CHANGELOG=[
+  {v:'1.7.0',date:'2027-01-01',note:'「もじもじ」に「こえで こたえる」を追加（数字を見て声で答える）'},
   {v:'1.6.0',date:'2026-12-31',note:'読み上げの声を6種類（老人・通常・若い、それぞれ男女）から選べるようにした。全部のアプリで共通'},
   {v:'1.5.0',date:'2026-12-31',note:'「おうちのひと」に ヘルプを新設。絵と声の「こども」ガイドと、「お母さん・おうちの方」ガイド'},
   {v:'1.4.0',date:'2026-12-31',note:'「そだてる」の おんがくに「こいぬのマーチ」「ちょうちょう」「じゆうに ひく」を追加'},
@@ -114,7 +115,7 @@ const CHANGELOG=[
   {v:'1.0.0',date:'2026-12-30',note:'「おうち」「とけい」「もじもじ」を1つにまとめ、写真と呼び名を共通にした'},
 ];
 const VERSION=CHANGELOG[0].v;
-const SUB={"ouchi": "1.9.0", "tokei": "1.3.0", "moji": "1.0.0", "sodate": "1.3.0"};   // 中のアプリの版（組み立て時に自動で入る）
+const SUB={"ouchi": "1.9.0", "tokei": "1.3.0", "moji": "1.1.0", "sodate": "1.3.0"};   // 中のアプリの版（組み立て時に自動で入る）
 
 const $=i=>document.getElementById(i);
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
@@ -173,7 +174,7 @@ function guard(){const c=lockAll(),k=$('lock');if(!c){if(!k.hidden){k.hidden=tru
 /* ===== アプリを開く・もどる ===== */
 let cur='',via='menu',base=0,fr=null,ac;
 // 遊んだ量（クリアの回数・書いた文字の数）。開く前との差を、キャラへのごほうびとして渡す
-const score=id=>{const a=APPS.find(x=>x.id===id),o=load(a.key)||{};return id==='moji'?Object.entries(o.done||{}).reduce((t,[k,v])=>t+(k==='h'?0:v),0)+(o.quiz||0)/5:Object.values(o.plays||{}).reduce((t,v)=>t+v,0)};
+const score=id=>{const a=APPS.find(x=>x.id===id),o=load(a.key)||{};return id==='moji'?Object.entries(o.done||{}).reduce((t,[k,v])=>t+(k==='h'?0:v),0)+(o.quiz||0)+(o.koe||0):Object.values(o.plays||{}).reduce((t,v)=>t+v,0)};
 const gift=()=>{if(!cur||cur==='sodate')return;const n=score(cur)-base,g=load('yuno-gift');if(n>0)put('yuno-gift',{id:cur,n:n+(g?.n||0)})};
 const pop=()=>{try{ac??=new (window.AudioContext||webkitAudioContext)();if(ac.state==='suspended')ac.resume();[523,784].forEach((f,i)=>{const o=ac.createOscillator(),v=ac.createGain(),n=ac.currentTime+i*.09;o.type='triangle';o.frequency.value=f;v.gain.setValueAtTime(.18,n);v.gain.exponentialRampToValueAtTime(.001,n+.25);o.connect(v).connect(ac.destination);o.start(n);o.stop(n+.25)})}catch{}};
 // 画面の切り欠きの幅は中のページからは見えないので、ここで測って渡す
@@ -183,7 +184,7 @@ const ready=()=>{try{return !!fr?.contentDocument?.getElementById('home')}catch{
 const theme=c=>document.querySelectorAll('meta[name=theme-color]').forEach(m=>m.content=c);
 function open(id){const a=APPS.find(x=>x.id===id);if(!a)return;try{fr?.contentWindow.speechSynthesis?.cancel()}catch{}cur=id;if(id!=='sodate')base=score(id);const w=$('wrap');w.style.background=a.bg;w.hidden=false;theme(a.bg);
   w.innerHTML=`<div id="load">${svg(a.pic(),'0 0 104 100')}<p id="lt" style="margin:0">ひらいているよ</p></div>`;
-  const mk=()=>{const f=document.createElement('iframe');f.title='ゆのの '+a.t;f.allow='screen-wake-lock; autoplay';f.style.visibility='hidden';return f};
+  const mk=()=>{const f=document.createElement('iframe');f.title='ゆのの '+a.t;f.allow='screen-wake-lock; autoplay; microphone';f.style.visibility='hidden';return f};
   const done=()=>{inset();fr.style.visibility='';$('load')?.remove();fr.focus()};
   const fail=()=>{if(cur!==id||!$('load'))return;$('lt').textContent='ひらけませんでした';const b=document.createElement('button');b.textContent='メニューに もどる';b.onclick=close;$('load').append(b)};
   let tried=false;
@@ -224,11 +225,11 @@ const MOM=()=>`<p>自分で作ったキャラをお世話しながら、毎日�
 +sec('pet','1回の遊び方の例',`<ol><li>キャラのふきだしを読んで、してほしいことを1つか2つしてあげる。</li><li>「べんきょう」から1つだけ選んで遊ぶ。</li><li>「ねる」か「おかたづけ」をして終わる。</li></ol><p>全部やる必要はありません。お子さんが選んだものから始めると続きやすくなります。やめるときは「あと1回で おしまいね」と先に伝えておくと、切り替えやすくなります。</p>`)
 +sec('i_food','お世話の内容と声かけ',CARE.map(([i,t,a,b])=>`<div class="c"><span>${ART[i]}</span><strong>${t}</strong><p>${a}</p><em>${b}</em></div>`).join('')+`<p class="w">終わったあと「じゃあ、ほんとうの はみがきも しようか」と、実際の生活につなげるのがおすすめです。</p>`)
 +sec('ou','キャラの育ち方',`<ul><li>お世話や勉強をするとハートが増えます。ハート10で「こども」、30で「おおきい こ」になります。</li><li>ハートが増えると、部屋に植木やつみき、お城などの飾りも増えます。</li><li>ボタンの下の線は、キャラの満足度です。減ったものから頼んできます。</li><li><b>お世話を休んでも、弱ったり居なくなったりしません。</b>数日開かなくても大丈夫です。</li><li>たまにかぜをひきます。お世話を3つすると治り、何もしなくても次の日には元気になります。</li><li>キャラは6人まで作れます。</li></ul>`)
-+sec('mo','べんきょう：もじもじ・とけい・おうち',`<h3>もじもじ（ひらがな・数字）</h3><p>正しい書き順で、指でなぞります。はじめは「1. 太い線をなぞる」のままで十分です。迷わず書けるようになったら2、3へ進めます。名前の文字から始めるのもよい方法です。</p><h3>とけい（時計・おでかけ準備）</h3><p>はじめは「3じ」のようなちょうどの時刻だけです。5問続けて迷わなくなったら、「はん」「5分きざみ」へ進めます。</p><h3>おうち（数・色・形・さかなつり・つみき）</h3><p>むずかしさは3歳と4歳から選べます。</p><h3>むずかしさの変え方</h3><p>それぞれのアプリの最初の画面にある「おうちのひと」を長押しします。進み具合は「べんきょう」→「きろく」で見られます。</p>`)
++sec('mo','べんきょう：もじもじ・とけい・おうち',`<h3>もじもじ（ひらがな・数字）</h3><p>正しい書き順で、指でなぞります。はじめは「1. 太い線をなぞる」のままで十分です。迷わず書けるようになったら2、3へ進めます。名前の文字から始めるのもよい方法です。</p><p>「こえで こたえる」では、出た数字を声で読みます。マイクで聞き取るので、最初におうちの方の許可が必要です。うまく聞き取れないときは「いえたよ」を押すと進めます。</p><h3>とけい（時計・おでかけ準備）</h3><p>はじめは「3じ」のようなちょうどの時刻だけです。5問続けて迷わなくなったら、「はん」「5分きざみ」へ進めます。</p><h3>おうち（数・色・形・さかなつり・つみき）</h3><p>むずかしさは3歳と4歳から選べます。</p><h3>むずかしさの変え方</h3><p>それぞれのアプリの最初の画面にある「おうちのひと」を長押しします。進み具合は「べんきょう」→「きろく」で見られます。</p>`)
 +sec('to','本当のおでかけの準備に使う',`<ol><li>「べんきょう」→「とけい」→「おでかけ じゅんび」を開きます。</li><li>出発する時刻を入れます。よく行く先は「とけい」の設定で3つまで登録できます。</li><li>ごはん、着替えなど、今すぐすることが順番に出ます。終わったら、お子さんが「できた！」を押します。</li></ol><p>かかる時間は「とけい」の設定で、お子さんに合わせて変えてください。少し長めにしておくと、せかさずに済みます。</p>`)
 +sec('i_slp','遊ぶ時間と学校の時間',`<ul><li>時間の制限は<b>「そだてる」と「おうち」に、別々に</b>あります。「とけい」と「もじもじ」には制限がないので、おうちの方が区切ってください。</li><li>時間になると「おしまい」の画面になります。下のボタンを長押しすると続けられます。</li><li>学校の時間に使いたい日は、画面のボタンを長押しすると<b>その日だけ</b>使えます。</li><li>祝日は自動でお休みです。夏休みや冬休みは、設定の「長い休み」に日付を入れてください。</li></ul>`)
 +sec('i_hlt','けんこうの遊びについて',`<p class="w">体温やかぜは、キャラのお世話ごっこです。お子さん本人の体調の判断には使わないでください。気になる症状があるときは、かかりつけの医師に相談してください。</p>`)
-+sec('book','写真・名前・記録',`<ul><li>顔写真は「おうち」「とけい」「もじもじ」のどれかの設定で入れると、3つとも同じ写真になります。</li><li>写真、名前、記録は<b>この端末の中だけ</b>に保存され、外には送られません。ほかの携帯には引き継がれません。</li><li>ホーム画面のアイコンを消したり、ブラウザの履歴データを消したりすると、記録も消えることがあります。</li><li>iPhoneでは、Safariで開くだけだと、しばらく使わないうちに記録が消えることがあります。ホーム画面に追加して使うと安心です。</li></ul>`)
++sec('book','写真・名前・記録',`<ul><li>顔写真は「おうち」「とけい」「もじもじ」のどれかの設定で入れると、3つとも同じ写真になります。</li><li>写真、名前、記録は<b>この端末の中だけ</b>に保存され、外には送られません。ほかの携帯には引き継がれません。</li><li>「こえで こたえる」でマイクを使うと、話した声が、文字にするために Apple や Google などに送られることがあります。使うかどうかは「もじもじ」の設定で変えられます。</li><li>ホーム画面のアイコンを消したり、ブラウザの履歴データを消したりすると、記録も消えることがあります。</li><li>iPhoneでは、Safariで開くだけだと、しばらく使わないうちに記録が消えることがあります。ホーム画面に追加して使うと安心です。</li></ul>`)
 +sec('red','困ったとき',`<h3>読み上げの声を変えたい</h3><p>「おうちのひと」の「読み上げの声」で6種類から選べます。押すと声を試せて、全部のアプリに反映されます。声は携帯に入っているものを使うので、機種によって聞こえ方が違います。</p><h3>音や声が出ない</h3><p>本体の音量と、消音モードになっていないかを確認してください。次に、設定の「読み上げ」「効果音」を確認します。</p><h3>「がっこうの じかん」と出て遊べない</h3><p>画面の下のボタンを長押しすると、今日だけ使えます。毎回出るときは、設定の「がっこう」を変えてください。</p><h3>もとの画面に戻れない</h3><p>左上の「もどる」か矢印を押します。遊んでいる途中なら、2回で部屋に戻ります。</p><h3>お子さんがアプリの外に出てしまう</h3><p>iPhoneの「アクセスガイド」を使うと、このアプリだけに固定できます。本体の「設定」→「アクセシビリティ」→「アクセスガイド」をオンにし、アプリを開いてサイドボタン（ホームボタンのある機種はホームボタン）を3回押します。</p><h3>新しい機能が出てこない</h3><p>電波のある場所でアプリを完全に閉じて、開き直してください。2回ほど必要なことがあります。</p><h3>キャラの見た目を変えたい</h3><p>部屋の「つくりかえ」で、育てた記録を残したまま変えられます。</p>`);
 let kp=0;const hush=()=>{try{speechSynthesis.cancel()}catch{}};
 const read=t=>{hush();try{const u=new SpeechSynthesisUtterance(t);u.lang='ja-JP';u.rate=.95;u.pitch=1.3;const v=speechSynthesis.getVoices().find(v=>/^ja/i.test(v.lang));if(v)u.voice=v;speechSynthesis.speak(u)}catch{}};
